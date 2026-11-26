@@ -1,0 +1,257 @@
+import React from 'react';
+import { DisasterIncident } from '../../types/disaster';
+import { 
+  X, 
+  MapPin, 
+  Users, 
+  AlertTriangle, 
+  BrainCircuit, 
+  ShieldCheck, 
+  CheckCircle, 
+  Radio, 
+  Activity,
+  ArrowRight,
+  Download,
+  Share2
+} from 'lucide-react';
+import { 
+  getDisasterMeta, 
+  getSeverityBadgeClass, 
+  getStatusBadgeClass, 
+  formatCompactNumber, 
+  formatTimeAgo 
+} from '../../utils/disasterUtils';
+
+interface IncidentDetailModalProps {
+  incident: DisasterIncident | null;
+  onClose: () => void;
+}
+
+export const IncidentDetailModal: React.FC<IncidentDetailModalProps> = ({
+  incident,
+  onClose,
+}) => {
+  if (!incident) return null;
+
+  const meta = getDisasterMeta(incident.type);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
+      <div 
+        className="w-full max-w-3xl max-h-[90vh] bg-[#090f1c] border border-slate-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-100"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Modal Header */}
+        <div className="p-4 sm:p-5 border-b border-slate-800 bg-[#0d1527] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-slate-900 border border-slate-700 text-xl shadow">
+              {meta.iconSymbol}
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2 mb-1">
+                <span className="font-mono text-xs font-bold text-slate-400">
+                  {incident.id}
+                </span>
+                <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${getSeverityBadgeClass(incident.severity)}`}>
+                  {incident.severity}
+                </span>
+                <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${getStatusBadgeClass(incident.status)}`}>
+                  {incident.status}
+                </span>
+                <span className="px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase bg-cyan-950/40 text-cyan-300 border border-cyan-800/40">
+                  THREAT SCORE: {incident.threatScore}/100
+                </span>
+              </div>
+              <h2 className="text-lg sm:text-xl font-extrabold text-white leading-snug">
+                {incident.title}
+              </h2>
+            </div>
+          </div>
+
+          <button
+            onClick={onClose}
+            className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition-colors cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Modal Body (Scrollable) */}
+        <div className="p-4 sm:p-6 overflow-y-auto space-y-5 text-xs sm:text-sm">
+          {/* Location & Geo Header */}
+          <div className="p-3.5 rounded-xl bg-[#0e162a] border border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 text-slate-300">
+              <MapPin className="w-4 h-4 text-rose-500 shrink-0" />
+              <span className="font-semibold text-white">{incident.location.name}</span>
+              <span className="text-slate-500">•</span>
+              <span>{incident.location.region}, {incident.location.country}</span>
+            </div>
+            <div className="font-mono text-[11px] text-cyan-400">
+              COORDS: [{incident.location.coordinates[0].toFixed(4)}°N, {incident.location.coordinates[1].toFixed(4)}°E] • RADIUS: {incident.location.radiusKm} KM
+            </div>
+          </div>
+
+          {/* Key Impact Metrics Grid */}
+          <div>
+            <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
+              <Users className="w-3.5 h-3.5 text-rose-400" />
+              Impacted Population & Field Casualties
+            </h3>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="p-3 rounded-lg bg-[#0b1120] border border-slate-800">
+                <span className="text-slate-500 block text-[11px] font-mono">TOTAL AT RISK</span>
+                <span className="text-lg font-bold font-mono text-white">
+                  {formatCompactNumber(incident.impact.affectedPopulation)}
+                </span>
+              </div>
+              <div className="p-3 rounded-lg bg-[#0b1120] border border-slate-800">
+                <span className="text-slate-500 block text-[11px] font-mono">DISPLACED</span>
+                <span className="text-lg font-bold font-mono text-amber-400">
+                  {formatCompactNumber(incident.impact.displacedCount)}
+                </span>
+              </div>
+              <div className="p-3 rounded-lg bg-[#0b1120] border border-slate-800">
+                <span className="text-slate-500 block text-[11px] font-mono">CONFIRMED CASUALTIES</span>
+                <span className="text-lg font-bold font-mono text-rose-400">
+                  {incident.impact.casualties}
+                </span>
+              </div>
+              <div className="p-3 rounded-lg bg-[#0b1120] border border-slate-800">
+                <span className="text-slate-500 block text-[11px] font-mono">INJURIES TREATED</span>
+                <span className="text-lg font-bold font-mono text-cyan-400">
+                  {incident.impact.injured}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Telemetry Sensor Array */}
+          <div>
+            <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
+              <Activity className="w-3.5 h-3.5 text-cyan-400" />
+              Real-Time Environmental Telemetry
+            </h3>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 font-mono text-xs">
+              {incident.telemetry.windSpeedKph !== undefined && (
+                <div className="p-2.5 rounded-lg bg-[#070d18] border border-slate-800 flex justify-between">
+                  <span className="text-slate-500">SUSTAINED WIND:</span>
+                  <span className="font-bold text-white">{incident.telemetry.windSpeedKph} km/h</span>
+                </div>
+              )}
+              {incident.telemetry.gustKph !== undefined && (
+                <div className="p-2.5 rounded-lg bg-[#070d18] border border-slate-800 flex justify-between">
+                  <span className="text-slate-500">PEAK GUST:</span>
+                  <span className="font-bold text-rose-400">{incident.telemetry.gustKph} km/h</span>
+                </div>
+              )}
+              {incident.telemetry.magnitude !== undefined && (
+                <div className="p-2.5 rounded-lg bg-[#070d18] border border-slate-800 flex justify-between">
+                  <span className="text-slate-500">RICHTER SCALE:</span>
+                  <span className="font-bold text-yellow-400">{incident.telemetry.magnitude} M</span>
+                </div>
+              )}
+              {incident.telemetry.waterLevelMeters !== undefined && (
+                <div className="p-2.5 rounded-lg bg-[#070d18] border border-slate-800 flex justify-between">
+                  <span className="text-slate-500">WATER SURGE:</span>
+                  <span className="font-bold text-blue-400">{incident.telemetry.waterLevelMeters} m</span>
+                </div>
+              )}
+              {incident.telemetry.airQualityIndex !== undefined && (
+                <div className="p-2.5 rounded-lg bg-[#070d18] border border-slate-800 flex justify-between">
+                  <span className="text-slate-500">AIR QUALITY (AQI):</span>
+                  <span className="font-bold text-rose-400">{incident.telemetry.airQualityIndex}</span>
+                </div>
+              )}
+              {incident.telemetry.rainfallMm !== undefined && (
+                <div className="p-2.5 rounded-lg bg-[#070d18] border border-slate-800 flex justify-between">
+                  <span className="text-slate-500">PRECIPITATION:</span>
+                  <span className="font-bold text-cyan-300">{incident.telemetry.rainfallMm} mm</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* AI Decision Support & Threat Assessment */}
+          <div className="p-4 rounded-xl bg-cyan-950/20 border border-cyan-800/40 text-xs">
+            <div className="flex items-center gap-2 text-cyan-400 font-mono font-bold uppercase mb-2">
+              <BrainCircuit className="w-4 h-4" />
+              <span>AGEIS AI Tactical Assessment (Gemini Model Core)</span>
+            </div>
+            <p className="text-slate-200 leading-relaxed font-sans mb-3 text-sm">
+              {incident.aiSummary}
+            </p>
+            <p className="text-slate-400 leading-relaxed font-sans">
+              {incident.description}
+            </p>
+          </div>
+
+          {/* Evacuation Zones */}
+          {incident.evacuationZones.length > 0 && (
+            <div>
+              <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-rose-400 mb-2 flex items-center gap-1.5">
+                <AlertTriangle className="w-3.5 h-3.5 text-rose-500" />
+                Active Evacuation Corridors & Red Zones
+              </h3>
+              <div className="flex flex-wrap gap-2">
+                {incident.evacuationZones.map((zone, idx) => (
+                  <span
+                    key={idx}
+                    className="px-2.5 py-1 rounded-md bg-rose-950/50 border border-rose-800/50 text-rose-300 font-mono text-xs font-medium"
+                  >
+                    ⚠️ {zone}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Tactical Recommendations */}
+          <div>
+            <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-emerald-400 mb-2 flex items-center gap-1.5">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+              Mandatory Emergency Response Directives
+            </h3>
+            <ul className="space-y-1.5 font-sans">
+              {incident.recommendations.map((rec, i) => (
+                <li key={i} className="flex items-start gap-2 text-slate-300 text-xs leading-relaxed">
+                  <CheckCircle className="w-3.5 h-3.5 text-emerald-500 shrink-0 mt-0.5" />
+                  <span>{rec}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Source Attribution */}
+          <div className="pt-3 border-t border-slate-800 text-[11px] font-mono text-slate-500 flex flex-col sm:flex-row justify-between gap-1">
+            <span>Verified Source: <strong className="text-slate-400">{incident.source}</strong></span>
+            <span>Agency Certification: <strong className="text-slate-400">{incident.verifiedByAgency}</strong></span>
+          </div>
+        </div>
+
+        {/* Modal Footer Actions */}
+        <div className="p-4 border-t border-slate-800 bg-[#0d1527] flex flex-wrap items-center justify-between gap-2">
+          <div className="text-[11px] font-mono text-slate-400">
+            Reported: {new Date(incident.reportedAt).toLocaleString()}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={onClose}
+              className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-mono font-medium transition-colors cursor-pointer"
+            >
+              Close Briefing
+            </button>
+            <button
+              onClick={() => {
+                alert(`Civilian Emergency Broadcast triggered for: ${incident.title}`);
+              }}
+              className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-mono font-bold tracking-wide transition-colors cursor-pointer flex items-center gap-1.5 shadow-lg shadow-rose-900/40"
+            >
+              <Radio className="w-3.5 h-3.5" />
+              <span>DISPATCH BROADCAST</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -1,0 +1,25 @@
+{
+  "name": "ageis-disaster-intelligence",
+  "version": "1.0.0",
+  "description": "AGEIS - AI-Powered Disaster Management & Emergency Intelligence System",
+  "private": true,
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "scripts": {
+    "client:dev": "npm --prefix client run dev",
+    "client:build": "npm --prefix client run build",
+    "server:dev": "npm --prefix server run dev",
+    "dev": "npm --prefix client run dev"
+  },
+  "keywords": [
+    "disaster-management",
+    "emergency-response",
+    "intelligence-dashboard",
+    "geospatial",
+    "ai"
+  ],
+  "author": "AGEIS Emergency Operations",
+  "license": "MIT"
+}
