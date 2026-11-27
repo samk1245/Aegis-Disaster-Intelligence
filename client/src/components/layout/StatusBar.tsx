@@ -3,9 +3,11 @@ import { Radio, Wifi, Database, CheckCircle2 } from 'lucide-react';
 
 interface StatusBarProps {
   lastSync: string;
+  apiSource?: string;
 }
 
-export const StatusBar: React.FC<StatusBarProps> = ({ lastSync }) => {
+export const StatusBar: React.FC<StatusBarProps> = ({ lastSync, apiSource = 'Offline Mock Mode' }) => {
+  const isLive = apiSource !== 'Offline Mock Mode';
   return (
     <footer className="bg-[#070b13] border-t border-slate-800/80 px-4 py-1.5 text-[11px] font-mono text-slate-400 flex flex-col sm:flex-row items-center justify-between gap-2 shrink-0">
       <div className="flex items-center gap-4">
@@ -31,9 +33,9 @@ export const StatusBar: React.FC<StatusBarProps> = ({ lastSync }) => {
           </span>
         </div>
 
-        <div className="flex items-center gap-1 text-slate-500">
-          <CheckCircle2 className="w-3 h-3 text-emerald-500" />
-          <span>AGEIS v1.0 • PHASE 1 OPERATIONAL</span>
+        <div className="flex items-center gap-1 text-slate-400">
+          <CheckCircle2 className={`w-3 h-3 ${isLive ? 'text-emerald-500' : 'text-amber-500'}`} />
+          <span>AGEIS v2.0 • {apiSource}</span>
         </div>
       </div>
     </footer>

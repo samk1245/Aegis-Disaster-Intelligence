@@ -2,12 +2,13 @@
   "name": "ageis-server",
   "version": "1.0.0",
   "description": "AGEIS Emergency Intelligence Backend API",
-  "main": "dist/server.js",
+  "main": "src/server.ts",
   "type": "module",
   "scripts": {
     "build": "tsc",
-    "start": "node dist/server.js",
-    "dev": "tsx watch src/server.ts"
+    "start": "tsx src/server.ts",
+    "dev": "tsx watch src/server.ts",
+    "seed": "tsx src/utils/seed.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",

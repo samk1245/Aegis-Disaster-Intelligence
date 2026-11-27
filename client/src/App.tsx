@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Header } from './components/layout/Header';
 import { Sidebar, ActiveTab } from './components/layout/Sidebar';
 import { StatusBar } from './components/layout/StatusBar';
@@ -12,6 +12,7 @@ import { EmergencyAlertBanner } from './components/alerts/EmergencyAlertBanner';
 import { RiskMatrixView } from './components/risk/RiskMatrixView';
 import { ResourceDirectory } from './components/resources/ResourceDirectory';
 import { AiIntelligencePreview } from './components/ai/AiIntelligencePreview';
+import { fetchCommandCenterData } from './services/api';
 
 import {
   MOCK_INCIDENTS,
@@ -20,17 +21,24 @@ import {
   MOCK_REGIONAL_RISKS,
   MOCK_STATS,
 } from './data/mockData';
-import { DisasterIncident } from './types/disaster';
-import { Radio, AlertOctagon, CheckCircle2 } from 'lucide-react';
+import {
+  DisasterIncident,
+  EmergencyResource,
+  EmergencyAlert,
+  RegionalRiskMetric,
+  DashboardStats,
+} from './types/disaster';
+import { CheckCircle2 } from 'lucide-react';
 
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ActiveTab>('operations');
   const [incidents, setIncidents] = useState<DisasterIncident[]>(MOCK_INCIDENTS);
-  const [resources] = useState(MOCK_RESOURCES);
-  const [alerts] = useState(MOCK_ALERTS);
-  const [risks] = useState(MOCK_REGIONAL_RISKS);
-  const [stats, setStats] = useState(MOCK_STATS);
-  
+  const [resources, setResources] = useState<EmergencyResource[]>(MOCK_RESOURCES);
+  const [alerts, setAlerts] = useState<EmergencyAlert[]>(MOCK_ALERTS);
+  const [risks, setRisks] = useState<RegionalRiskMetric[]>(MOCK_REGIONAL_RISKS);
+  const [stats, setStats] = useState<DashboardStats>(MOCK_STATS);
+  const [apiSource, setApiSource] = useState<string>('Connecting to API...');
+
   // Selected incident for map focus
   const [selectedIncident, setSelectedIncident] = useState<DisasterIncident | null>(
     MOCK_INCIDENTS[0]
@@ -46,17 +54,49 @@ export const App: React.FC = () => {
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [syncToast, setSyncToast] = useState<string | null>(null);
 
-  const handleRefresh = () => {
+  const syncWithBackend = useCallback(async (showToast: boolean) => {
     setIsRefreshing(true);
-    setTimeout(() => {
-      setIsRefreshing(false);
+    try {
+      const payload = await fetchCommandCenterData();
+      if (payload.incidents.length > 0) {
+        setIncidents(payload.incidents);
+        setSelectedIncident((prev) =>
+          prev
+            ? payload.incidents.find((i) => i.id === prev.id || i.title === prev.title) ||
+              payload.incidents[0]
+            : payload.incidents[0]
+        );
+      }
+      if (payload.resources.length > 0) setResources(payload.resources);
+      if (payload.alerts.length > 0) setAlerts(payload.alerts);
+      if (payload.risks.length > 0) setRisks(payload.risks);
+      if (payload.stats) setStats(payload.stats);
+      setApiSource(`API LIVE (${payload.dbEngine})`);
+      if (showToast) {
+        setSyncToast(`Synchronized with AGEIS Backend (${payload.dbEngine}).`);
+        setTimeout(() => setSyncToast(null), 3500);
+      }
+    } catch {
+      setApiSource('Offline Mock Mode');
       setStats((prev) => ({
         ...prev,
         lastSync: new Date().toISOString(),
       }));
-      setSyncToast('Telemetry mesh synchronized: 1,612 sensors active, 0 packet loss.');
-      setTimeout(() => setSyncToast(null), 3500);
-    }, 1200);
+      if (showToast) {
+        setSyncToast('Backend offline — displaying local resilient mock telemetry.');
+        setTimeout(() => setSyncToast(null), 3500);
+      }
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    syncWithBackend(false);
+  }, [syncWithBackend]);
+
+  const handleRefresh = () => {
+    syncWithBackend(true);
   };
 
   const topCriticalIncident = incidents.find((inc) => inc.severity === 'critical') || incidents[0];
@@ -245,7 +285,7 @@ export const App: React.FC = () => {
       </div>
 
       {/* Persistent Bottom Status Bar */}
-      <StatusBar lastSync={stats.lastSync} />
+      <StatusBar lastSync={stats.lastSync} apiSource={apiSource} />
 
       {/* Incident Detail Tactical Briefing Modal */}
       <IncidentDetailModal
