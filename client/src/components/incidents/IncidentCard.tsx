@@ -1,13 +1,14 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { DisasterIncident } from '../../types/disaster';
 import { 
   getDisasterMeta, 
   getSeverityBadgeClass, 
-  getStatusBadgeClass, 
   formatCompactNumber, 
   formatTimeAgo 
 } from '../../utils/disasterUtils';
-import { MapPin, Users, Activity, Eye, AlertOctagon } from 'lucide-react';
+import { MapPin, Eye } from 'lucide-react';
+import { staggerCardVariants, MOTION_SPRINGS } from '../../utils/motionTokens';
 
 interface IncidentCardProps {
   incident: DisasterIncident;
@@ -25,9 +26,17 @@ export const IncidentCard: React.FC<IncidentCardProps> = ({
   const meta = getDisasterMeta(incident.type);
 
   return (
-    <div
+    <motion.div
+      layout
+      variants={staggerCardVariants}
+      initial="initial"
+      animate="animate"
+      exit="exit"
+      transition={MOTION_SPRINGS.tactical}
+      whileHover={{ y: -1 }}
+      whileTap={{ scale: 0.99 }}
       onClick={() => onSelect(incident)}
-      className={`p-3.5 rounded-xl border transition-all duration-200 cursor-pointer text-left relative overflow-hidden group ${
+      className={`p-3.5 rounded-xl border transition-colors duration-200 cursor-pointer text-left relative overflow-hidden group ${
         isSelected
           ? 'bg-[#11192e] border-cyan-500/80 shadow-lg ring-1 ring-cyan-500/30'
           : 'bg-[#0b101c] border-slate-800/80 hover:border-slate-700 hover:bg-[#0e1526]'
@@ -106,7 +115,8 @@ export const IncidentCard: React.FC<IncidentCardProps> = ({
       <div className="flex items-center justify-between pt-2 border-t border-slate-800/70 text-[10px] text-slate-500 font-mono">
         <span>Updated {formatTimeAgo(incident.updatedAt)}</span>
         
-        <button
+        <motion.button
+          whileTap={{ scale: 0.95 }}
           onClick={(e) => {
             e.stopPropagation();
             onOpenModal(incident);
@@ -115,8 +125,8 @@ export const IncidentCard: React.FC<IncidentCardProps> = ({
         >
           <Eye className="w-3 h-3 text-cyan-400" />
           <span>Briefing</span>
-        </button>
+        </motion.button>
       </div>
-    </div>
+    </motion.div>
   );
 };

@@ -1,15 +1,15 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { 
   Compass, 
   AlertTriangle, 
-  ShieldAlert, 
   Radio, 
   Building2, 
   BrainCircuit, 
   Activity,
-  Layers,
   ChevronRight
 } from 'lucide-react';
+import { MOTION_SPRINGS } from '../../utils/motionTokens';
 
 export type ActiveTab = 'operations' | 'incidents' | 'risk' | 'alerts' | 'resources' | 'ai_hub';
 
@@ -82,23 +82,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
           {navItems.map((item) => {
             const isActive = activeTab === item.id;
             return (
-              <button
+              <motion.button
                 key={item.id}
                 onClick={() => onTabChange(item.id)}
-                className={`flex items-center justify-between w-full px-3 py-2.5 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                whileTap={{ scale: 0.985 }}
+                className={`relative flex items-center justify-between w-full px-3 py-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-slate-800/90 text-white font-semibold border border-slate-700 shadow-md'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-850/60'
+                    ? 'text-white font-semibold'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
                 }`}
               >
-                <div className="flex items-center gap-3">
+                {isActive && (
+                  <motion.span
+                    layoutId="activeNavPill"
+                    transition={MOTION_SPRINGS.navIndicator}
+                    className="absolute inset-0 rounded-lg bg-slate-800/90 border border-slate-700 shadow-md"
+                  />
+                )}
+                <div className="relative z-10 flex items-center gap-3">
                   <span className="p-1 rounded bg-[#0e1627] border border-slate-800">
                     {item.icon}
                   </span>
                   <span>{item.label}</span>
                 </div>
 
-                <div className="flex items-center gap-1.5">
+                <div className="relative z-10 flex items-center gap-1.5">
                   {item.badge !== undefined && (
                     <span
                       className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${
@@ -110,7 +118,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   )}
                   {isActive && <ChevronRight className="w-3.5 h-3.5 text-cyan-400" />}
                 </div>
-              </button>
+              </motion.button>
             );
           })}
         </nav>

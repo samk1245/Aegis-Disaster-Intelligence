@@ -1,13 +1,16 @@
 import React, { useState, useMemo } from 'react';
-import { EmergencyResource, ResourceCategory } from '../../types/disaster';
+import { motion, AnimatePresence } from 'framer-motion';
+import { EmergencyResource } from '../../types/disaster';
 import { getResourceCategoryMeta } from '../../utils/disasterUtils';
-import { Search, Building2, Phone, MapPin, CheckCircle, AlertTriangle, ShieldCheck, Truck } from 'lucide-react';
+import { Search, Building2, Phone, MapPin, Filter } from 'lucide-react';
+import { staggerGridVariants, staggerCardVariants, MOTION_DURATIONS, MOTION_EASE, MOTION_SPRINGS } from '../../utils/motionTokens';
 
 interface ResourceDirectoryProps {
   resources: EmergencyResource[];
+  onNotify?: (message: string) => void;
 }
 
-export const ResourceDirectory: React.FC<ResourceDirectoryProps> = ({ resources }) => {
+export const ResourceDirectory: React.FC<ResourceDirectoryProps> = ({ resources, onNotify }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
@@ -81,18 +84,43 @@ export const ResourceDirectory: React.FC<ResourceDirectoryProps> = ({ resources 
       </div>
 
       {/* Resource Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-        {filtered.map((res) => {
-          const catMeta = getResourceCategoryMeta(res.category);
-          const occupancyPercent = Math.round((res.capacity.current / res.capacity.max) * 100);
-          const isFull = occupancyPercent >= 100;
-          const isNearCapacity = occupancyPercent >= 85 && !isFull;
-
-          return (
-            <div
-              key={res.id}
-              className="p-4 rounded-xl bg-[#0b101c] border border-slate-800/80 hover:border-slate-700 transition-all flex flex-col justify-between shadow-lg"
+      <motion.div
+        variants={staggerGridVariants}
+        initial="initial"
+        animate="animate"
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"
+      >
+        <AnimatePresence mode="popLayout">
+          {filtered.length === 0 ? (
+            <motion.div
+              key="empty-resources"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="col-span-full flex flex-col items-center justify-center py-12 text-center text-slate-500 rounded-xl bg-[#0b101c] border border-slate-800/80"
             >
+              <Filter className="w-8 h-8 mb-2 stroke-1" />
+              <p className="text-xs font-mono">No emergency facilities match current filters</p>
+            </motion.div>
+          ) : (
+            filtered.map((res) => {
+            const catMeta = getResourceCategoryMeta(res.category);
+            const occupancyPercent = Math.round((res.capacity.current / res.capacity.max) * 100);
+            const isFull = occupancyPercent >= 100;
+            const isNearCapacity = occupancyPercent >= 85 && !isFull;
+
+            return (
+              <motion.div
+                layout
+                key={res.id}
+                variants={staggerCardVariants}
+                initial="initial"
+                animate="animate"
+                exit="exit"
+                transition={MOTION_SPRINGS.tactical}
+                whileHover={{ y: -2 }}
+                className="p-4 rounded-xl bg-[#0b101c] border border-slate-800/80 hover:border-slate-700 transition-colors flex flex-col justify-between shadow-lg"
+              >
               <div>
                 {/* Category & Status */}
                 <div className="flex items-center justify-between mb-2">
@@ -130,8 +158,11 @@ export const ResourceDirectory: React.FC<ResourceDirectoryProps> = ({ resources 
                     </span>
                   </div>
                   <div className="w-full h-1.5 rounded-full bg-slate-900 overflow-hidden">
-                    <div
-                      className={`h-full rounded-full transition-all duration-300 ${
+                    <motion.div
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={{ duration: MOTION_DURATIONS.slow, ease: MOTION_EASE.enter }}
+                      className={`h-full rounded-full origin-left ${
                         isFull ? 'bg-rose-500' : isNearCapacity ? 'bg-amber-500' : 'bg-emerald-500'
                       }`}
                       style={{ width: `${Math.min(occupancyPercent, 100)}%` }}
@@ -185,18 +216,25 @@ export const ResourceDirectory: React.FC<ResourceDirectoryProps> = ({ resources 
                   Hotline: <strong className="text-cyan-400">{res.contact.emergencyHotline}</strong>
                 </div>
 
-                <button
-                  onClick={() => alert(`Calling emergency coordinator for ${res.name}: ${res.contact.phone}`)}
+                <motion.button
+                  whileTap={{ scale: 0.96 }}
+                  onClick={() => {
+                    const msg = `Dispatch line opened for ${res.name} (${res.contact.phone} • Hotline: ${res.contact.emergencyHotline})`;
+                    if (onNotify) onNotify(msg);
+                    else alert(msg);
+                  }}
                   className="px-2.5 py-1 rounded bg-slate-800 hover:bg-emerald-600 hover:text-white text-slate-300 text-xs transition-colors flex items-center gap-1 cursor-pointer"
                 >
                   <Phone className="w-3 h-3" />
                   <span>Call Dispatch</span>
-                </button>
+                </motion.button>
               </div>
-            </div>
+            </motion.div>
           );
-        })}
-      </div>
+        })
+          )}
+        </AnimatePresence>
+      </motion.div>
     </div>
   );
 };

@@ -1,13 +1,7 @@
 import { Request, Response } from 'express';
 import { Alert } from '../models/Alert';
 import { isDbConnected } from '../config/db';
-import { SEED_ALERTS } from '../utils/seedData';
-
-let memoryAlerts: any[] = SEED_ALERTS.map((item, idx) => ({
-  ...item,
-  id: `MEM-ALT-${idx + 1}`,
-  _id: `MEM-ALT-${idx + 1}`
-}));
+import { memoryAlerts } from '../utils/memoryStore';
 
 export async function getAlerts(req: Request, res: Response) {
   try {

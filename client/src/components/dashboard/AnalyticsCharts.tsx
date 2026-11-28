@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useMemo } from 'react';
+import { motion } from 'framer-motion';
 import {
   AreaChart,
   Area,
@@ -11,7 +12,14 @@ import {
   Cell,
 } from 'recharts';
 import { MOCK_SENSOR_TIMELINE, MOCK_DISASTER_DISTRIBUTION } from '../../data/mockData';
-import { TrendingUp, PieChart as PieIcon, Radio } from 'lucide-react';
+import { DisasterIncident, DisasterType } from '../../types/disaster';
+import { getDisasterMeta } from '../../utils/disasterUtils';
+import { TrendingUp, PieChart as PieIcon } from 'lucide-react';
+import { staggerGridVariants, staggerCardVariants } from '../../utils/motionTokens';
+
+interface AnalyticsChartsProps {
+  incidents?: DisasterIncident[];
+}
 
 const CustomAreaTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
@@ -26,11 +34,48 @@ const CustomAreaTooltip = ({ active, payload, label }: any) => {
   return null;
 };
 
-export const AnalyticsCharts: React.FC = () => {
+export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ incidents = [] }) => {
+  const distribution = useMemo(() => {
+    if (!incidents.length) {
+      return MOCK_DISASTER_DISTRIBUTION.map((d) => ({
+        ...d,
+        count: 1,
+      }));
+    }
+
+    const counts = new Map<DisasterType, number>();
+    for (const inc of incidents) {
+      counts.set(inc.type, (counts.get(inc.type) || 0) + 1);
+    }
+
+    const total = incidents.length;
+    return Array.from(counts.entries())
+      .map(([type, count]) => {
+        const meta = getDisasterMeta(type);
+        return {
+          name: meta.label,
+          count,
+          percentage: Math.round((count / total) * 100),
+          color: meta.colorHex,
+        };
+      })
+      .sort((a, b) => b.count - a.count);
+  }, [incidents]);
+
+  const totalActiveCount = incidents.length || 6;
+
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+    <motion.div
+      variants={staggerGridVariants}
+      initial="initial"
+      animate="animate"
+      className="grid grid-cols-1 lg:grid-cols-3 gap-3"
+    >
       {/* 24-Hour Threat Level & Sensor Load (2 Columns) */}
-      <div className="lg:col-span-2 p-3.5 rounded-xl bg-[#0b101c] border border-slate-800/80 shadow-lg flex flex-col justify-between">
+      <motion.div
+        variants={staggerCardVariants}
+        className="lg:col-span-2 p-3.5 rounded-xl bg-[#0b101c] border border-slate-800/80 shadow-lg flex flex-col justify-between"
+      >
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-rose-500" />
@@ -86,10 +131,13 @@ export const AnalyticsCharts: React.FC = () => {
             </AreaChart>
           </ResponsiveContainer>
         </div>
-      </div>
+      </motion.div>
 
       {/* Hazard Distribution (1 Column) */}
-      <div className="p-3.5 rounded-xl bg-[#0b101c] border border-slate-800/80 shadow-lg flex flex-col justify-between">
+      <motion.div
+        variants={staggerCardVariants}
+        className="p-3.5 rounded-xl bg-[#0b101c] border border-slate-800/80 shadow-lg flex flex-col justify-between"
+      >
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <PieIcon className="w-4 h-4 text-cyan-400" />
@@ -97,13 +145,13 @@ export const AnalyticsCharts: React.FC = () => {
               Active Hazard Types
             </h3>
           </div>
-          <span className="text-[10px] font-mono text-slate-500">6 ACTIVE</span>
+          <span className="text-[10px] font-mono text-slate-500">{totalActiveCount} ACTIVE</span>
         </div>
 
         <div className="h-44 w-full">
           <ResponsiveContainer width="100%" height="100%">
             <BarChart
-              data={MOCK_DISASTER_DISTRIBUTION}
+              data={distribution}
               layout="vertical"
               margin={{ top: 0, right: 20, left: 20, bottom: 0 }}
             >
@@ -114,14 +162,15 @@ export const AnalyticsCharts: React.FC = () => {
                 tick={{ fontSize: 10, fill: '#cbd5e1' }}
                 tickLine={false}
                 axisLine={false}
-                width={70}
+                width={84}
               />
               <Tooltip
                 content={({ active, payload }) => {
                   if (active && payload && payload.length) {
+                    const item = payload[0].payload;
                     return (
                       <div className="p-1.5 rounded bg-[#0d1527] border border-slate-700 text-[10px] font-mono text-slate-200">
-                        {payload[0].payload.name}: 1 incident ({payload[0].payload.percentage}%)
+                        {item.name}: {item.count} {item.count === 1 ? 'incident' : 'incidents'} ({item.percentage}%)
                       </div>
                     );
                   }
@@ -129,14 +178,14 @@ export const AnalyticsCharts: React.FC = () => {
                 }}
               />
               <Bar dataKey="percentage" radius={[0, 4, 4, 0]}>
-                {MOCK_DISASTER_DISTRIBUTION.map((entry, index) => (
+                {distribution.map((entry, index) => (
                   <Cell key={`cell-${index}`} fill={entry.color} />
                 ))}
               </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };

@@ -1,14 +1,7 @@
 import { Request, Response } from 'express';
-import { Disaster, IDisaster } from '../models/Disaster';
+import { Disaster } from '../models/Disaster';
 import { isDbConnected } from '../config/db';
-import { SEED_DISASTERS } from '../utils/seedData';
-
-// In-memory store for fallback mode
-let memoryDisasters: any[] = SEED_DISASTERS.map((item, idx) => ({
-  ...item,
-  id: `MEM-DIS-${idx + 1}`,
-  _id: `MEM-DIS-${idx + 1}`
-}));
+import { memoryDisasters } from '../utils/memoryStore';
 
 export async function getDisasters(req: Request, res: Response) {
   try {

@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
 import { 
   ShieldAlert, 
   Radio, 
   RefreshCw, 
   Volume2, 
   VolumeX, 
-  BellRing, 
   Clock,
-  Layers,
   Activity
 } from 'lucide-react';
 import { DashboardStats } from '../../types/disaster';
@@ -90,7 +89,8 @@ export const Header: React.FC<HeaderProps> = ({ stats, onRefresh, isRefreshing }
         {/* Right Controls */}
         <div className="flex items-center gap-2 w-full md:w-auto justify-end">
           {/* Audio siren toggle */}
-          <button
+          <motion.button
+            whileTap={{ scale: 0.96 }}
             onClick={() => setSoundEnabled(!soundEnabled)}
             title={soundEnabled ? 'Mute Alert Sirens' : 'Enable Emergency Siren Tone'}
             className={`p-1.5 rounded-lg border text-xs transition-colors flex items-center gap-1.5 font-mono cursor-pointer ${
@@ -101,17 +101,18 @@ export const Header: React.FC<HeaderProps> = ({ stats, onRefresh, isRefreshing }
           >
             {soundEnabled ? <Volume2 className="w-4 h-4 text-rose-400" /> : <VolumeX className="w-4 h-4" />}
             <span className="text-[11px] hidden sm:inline">{soundEnabled ? 'ALERT ON' : 'MUTED'}</span>
-          </button>
+          </motion.button>
 
           {/* Sync / Refresh Button */}
-          <button
+          <motion.button
+            whileTap={{ scale: 0.96 }}
             onClick={onRefresh}
             disabled={isRefreshing}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 hover:border-slate-700 text-xs font-mono font-medium transition-all cursor-pointer shadow-sm disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 hover:border-slate-700 text-xs font-mono font-medium transition-colors cursor-pointer shadow-sm disabled:opacity-50"
           >
             <RefreshCw className={`w-3.5 h-3.5 text-cyan-400 ${isRefreshing ? 'animate-spin' : ''}`} />
             <span className="hidden sm:inline">{isRefreshing ? 'SYNCING...' : 'SYNC FEED'}</span>
-          </button>
+          </motion.button>
 
           {/* Live Badge */}
           <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-950/40 border border-emerald-800/40 text-emerald-400 font-mono text-[11px]">

@@ -1,7 +1,9 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { RegionalRiskMetric } from '../../types/disaster';
 import { getDisasterMeta } from '../../utils/disasterUtils';
-import { Activity, ShieldAlert, ArrowUpRight, ArrowDownRight, Minus, AlertTriangle, Layers, BrainCircuit } from 'lucide-react';
+import { ArrowUpRight, ArrowDownRight, Minus, BrainCircuit } from 'lucide-react';
+import { staggerGridVariants, staggerCardVariants, MOTION_DURATIONS, MOTION_EASE } from '../../utils/motionTokens';
 
 interface RiskMatrixViewProps {
   risks: RegionalRiskMetric[];
@@ -43,16 +45,23 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({ risks }) => {
       </div>
 
       {/* Risk Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+      <motion.div
+        variants={staggerGridVariants}
+        initial="initial"
+        animate="animate"
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"
+      >
         {risks.map((risk) => {
           const meta = getDisasterMeta(risk.primaryHazard);
           const isCritical = risk.category === 'Critical';
           const isHigh = risk.category === 'High';
 
           return (
-            <div
+            <motion.div
               key={risk.id}
-              className={`p-4 rounded-xl border transition-all duration-200 relative overflow-hidden flex flex-col justify-between ${
+              variants={staggerCardVariants}
+              whileHover={{ y: -2 }}
+              className={`p-4 rounded-xl border transition-colors duration-200 relative overflow-hidden flex flex-col justify-between ${
                 isCritical
                   ? 'bg-[#100f1c] border-rose-900/60 shadow-lg'
                   : isHigh
@@ -93,8 +102,11 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({ risks }) => {
                     </span>
                   </div>
                   <div className="w-full h-2 rounded-full bg-slate-900 overflow-hidden border border-slate-800">
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${
+                    <motion.div
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={{ duration: MOTION_DURATIONS.slow, ease: MOTION_EASE.enter }}
+                      className={`h-full rounded-full origin-left ${
                         isCritical ? 'bg-rose-500' : isHigh ? 'bg-amber-500' : 'bg-yellow-500'
                       }`}
                       style={{ width: `${risk.compositeRiskScore}%` }}
@@ -143,10 +155,10 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({ risks }) => {
                 </div>
                 <span className="text-cyan-400">{risk.alertCount} Active Alerts</span>
               </div>
-            </div>
+            </motion.div>
           );
         })}
-      </div>
+      </motion.div>
     </div>
   );
 };

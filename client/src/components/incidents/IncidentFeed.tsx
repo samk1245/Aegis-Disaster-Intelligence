@@ -1,7 +1,9 @@
 import React, { useState, useMemo } from 'react';
-import { DisasterIncident, DisasterType, SeverityLevel } from '../../types/disaster';
+import { motion, AnimatePresence } from 'framer-motion';
+import { DisasterIncident } from '../../types/disaster';
 import { IncidentCard } from './IncidentCard';
 import { Search, Filter, ShieldAlert, ArrowUpDown } from 'lucide-react';
+import { staggerGridVariants } from '../../utils/motionTokens';
 
 interface IncidentFeedProps {
   incidents: DisasterIncident[];
@@ -104,24 +106,37 @@ export const IncidentFeed: React.FC<IncidentFeedProps> = ({
       </div>
 
       {/* Incidents Card Scroll Area */}
-      <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
-        {filteredIncidents.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12 text-center text-slate-500">
-            <Filter className="w-8 h-8 mb-2 stroke-1" />
-            <p className="text-xs font-mono">No incidents match current filter parameters</p>
-          </div>
-        ) : (
-          filteredIncidents.map((incident) => (
-            <IncidentCard
-              key={incident.id}
-              incident={incident}
-              isSelected={selectedIncident?.id === incident.id}
-              onSelect={onSelectIncident}
-              onOpenModal={onOpenModal}
-            />
-          ))
-        )}
-      </div>
+      <motion.div
+        variants={staggerGridVariants}
+        initial="initial"
+        animate="animate"
+        className="flex-1 overflow-y-auto space-y-2.5 pr-1"
+      >
+        <AnimatePresence mode="popLayout">
+          {filteredIncidents.length === 0 ? (
+            <motion.div
+              key="empty"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="flex flex-col items-center justify-center py-12 text-center text-slate-500"
+            >
+              <Filter className="w-8 h-8 mb-2 stroke-1" />
+              <p className="text-xs font-mono">No incidents match current filter parameters</p>
+            </motion.div>
+          ) : (
+            filteredIncidents.map((incident) => (
+              <IncidentCard
+                key={incident.id}
+                incident={incident}
+                isSelected={selectedIncident?.id === incident.id}
+                onSelect={onSelectIncident}
+                onOpenModal={onOpenModal}
+              />
+            ))
+          )}
+        </AnimatePresence>
+      </motion.div>
     </div>
   );
 };

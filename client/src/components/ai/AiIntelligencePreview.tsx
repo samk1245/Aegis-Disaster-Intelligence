@@ -1,16 +1,15 @@
 import React, { useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { 
   BrainCircuit, 
   Send, 
   Sparkles, 
   CheckSquare, 
   ShieldCheck, 
-  HelpCircle, 
   Bot, 
-  User, 
-  ListOrdered,
-  FileText
+  User
 } from 'lucide-react';
+import { chatMessageVariants } from '../../utils/motionTokens';
 
 interface ChatMessage {
   id: string;
@@ -188,62 +187,93 @@ export const AiIntelligencePreview: React.FC = () => {
         <div className="lg:col-span-3 flex flex-col h-[520px] rounded-xl bg-[#080d17] border border-slate-800 overflow-hidden shadow-xl">
           {/* Messages Feed */}
           <div className="flex-1 p-4 overflow-y-auto space-y-3.5">
-            {messages.map((msg) => (
-              <div
-                key={msg.id}
-                className={`flex gap-3 max-w-2xl ${
-                  msg.sender === 'user' ? 'ml-auto flex-row-reverse' : ''
-                }`}
-              >
-                <div
-                  className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-xs ${
-                    msg.sender === 'ai'
-                      ? 'bg-indigo-600 text-white'
-                      : 'bg-cyan-600 text-white'
+            <AnimatePresence initial={false}>
+              {messages.map((msg) => (
+                <motion.div
+                  key={msg.id}
+                  variants={chatMessageVariants}
+                  initial="initial"
+                  animate="animate"
+                  className={`flex gap-3 max-w-2xl ${
+                    msg.sender === 'user' ? 'ml-auto flex-row-reverse' : ''
                   }`}
                 >
-                  {msg.sender === 'ai' ? <Bot className="w-4 h-4" /> : <User className="w-4 h-4" />}
-                </div>
+                  <div
+                    className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-xs ${
+                      msg.sender === 'ai'
+                        ? 'bg-indigo-600 text-white'
+                        : 'bg-cyan-600 text-white'
+                    }`}
+                  >
+                    {msg.sender === 'ai' ? <Bot className="w-4 h-4" /> : <User className="w-4 h-4" />}
+                  </div>
 
-                <div
-                  className={`p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed ${
-                    msg.sender === 'ai'
-                      ? 'bg-[#0e1628] border border-slate-800 text-slate-200'
-                      : 'bg-cyan-950/60 border border-cyan-800/60 text-cyan-100'
-                  }`}
-                >
-                  <p>{msg.text}</p>
+                  <div
+                    className={`p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed ${
+                      msg.sender === 'ai'
+                        ? 'bg-[#0e1628] border border-slate-800 text-slate-200'
+                        : 'bg-cyan-950/60 border border-cyan-800/60 text-cyan-100'
+                    }`}
+                  >
+                    <p>{msg.text}</p>
 
-                  {/* Checklist if provided */}
-                  {msg.checklist && msg.checklist.length > 0 && (
-                    <div className="mt-3 pt-3 border-t border-slate-800/80">
-                      <span className="text-xs font-mono font-bold uppercase text-indigo-400 block mb-2 flex items-center gap-1">
-                        <CheckSquare className="w-3.5 h-3.5" />
-                        AI Action Checklist:
-                      </span>
-                      <ul className="space-y-1.5 text-xs text-slate-300">
-                        {msg.checklist.map((item, idx) => (
-                          <li key={idx} className="flex items-start gap-2">
-                            <span className="text-emerald-400 mt-0.5">✓</span>
-                            <span>{item}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+                    {/* Checklist if provided */}
+                    {msg.checklist && msg.checklist.length > 0 && (
+                      <div className="mt-3 pt-3 border-t border-slate-800/80">
+                        <span className="text-xs font-mono font-bold uppercase text-indigo-400 block mb-2 flex items-center gap-1">
+                          <CheckSquare className="w-3.5 h-3.5" />
+                          AI Action Checklist:
+                        </span>
+                        <ul className="space-y-1.5 text-xs text-slate-300">
+                          {msg.checklist.map((item, idx) => (
+                            <motion.li
+                              key={idx}
+                              initial={{ opacity: 0, x: -6 }}
+                              animate={{ opacity: 1, x: 0 }}
+                              transition={{ delay: 0.08 + idx * 0.04, duration: 0.2 }}
+                              className="flex items-start gap-2"
+                            >
+                              <span className="text-emerald-400 mt-0.5">✓</span>
+                              <span>{item}</span>
+                            </motion.li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
 
-                  <span className="block text-[10px] font-mono text-slate-500 mt-2 text-right">
-                    {msg.timestamp}
-                  </span>
-                </div>
-              </div>
-            ))}
+                    <span className="block text-[10px] font-mono text-slate-500 mt-2 text-right">
+                      {msg.timestamp}
+                    </span>
+                  </div>
+                </motion.div>
+              ))}
+            </AnimatePresence>
 
             {isTyping && (
-              <div className="flex items-center gap-2 text-xs text-indigo-400 font-mono py-2">
-                <Bot className="w-4 h-4 animate-spin" />
+              <motion.div
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="flex items-center gap-2 text-xs text-indigo-400 font-mono py-2"
+              >
+                <span className="flex items-center gap-1">
+                  <motion.span
+                    animate={{ opacity: [0.3, 1, 0.3] }}
+                    transition={{ repeat: Infinity, duration: 1, delay: 0 }}
+                    className="w-1.5 h-1.5 rounded-full bg-indigo-400"
+                  />
+                  <motion.span
+                    animate={{ opacity: [0.3, 1, 0.3] }}
+                    transition={{ repeat: Infinity, duration: 1, delay: 0.2 }}
+                    className="w-1.5 h-1.5 rounded-full bg-indigo-400"
+                  />
+                  <motion.span
+                    animate={{ opacity: [0.3, 1, 0.3] }}
+                    transition={{ repeat: Infinity, duration: 1, delay: 0.4 }}
+                    className="w-1.5 h-1.5 rounded-full bg-indigo-400"
+                  />
+                </span>
                 <span>Gemini decision assistant is synthesizing preparedness advice...</span>
-              </div>
+              </motion.div>
             )}
           </div>
 

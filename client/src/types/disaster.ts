@@ -152,3 +152,48 @@ export interface MapFilterState {
   showResources: boolean;
   showSheltersOnly: boolean;
 }
+
+export type TelemetryProviderHealth = 'online' | 'cached' | 'degraded' | 'offline' | 'idle';
+
+export interface TelemetryProviderStatus {
+  provider: 'usgs' | 'noaa' | 'gdacs' | 'weather';
+  label: string;
+  status: TelemetryProviderHealth;
+  lastAttemptAt: string | null;
+  lastSuccessAt: string | null;
+  recordsFetched: number;
+  recordsUpserted: number;
+  latencyMs: number | null;
+  error?: string;
+}
+
+export interface TelemetryStatusPayload {
+  cacheTtlMs: number;
+  lastSyncAt: string | null;
+  openWeatherConfigured: boolean;
+  weatherEngine: string;
+  providers: Record<'usgs' | 'noaa' | 'gdacs' | 'weather', TelemetryProviderStatus>;
+}
+
+export interface TelemetrySyncReport {
+  syncedAt: string;
+  fromCache: boolean;
+  totalDisastersUpserted: number;
+  totalAlertsUpserted: number;
+  providers: Record<'usgs' | 'noaa' | 'gdacs' | 'weather', TelemetryProviderStatus>;
+}
+
+export interface WeatherTelemetrySnapshot {
+  provider: 'openweathermap' | 'open-meteo' | 'offline-fallback';
+  available: boolean;
+  coordinates: [number, number];
+  observedAt: string;
+  temperatureC?: number;
+  humidity?: number;
+  windSpeedKph?: number;
+  gustKph?: number;
+  rainfallMm?: number;
+  pressureHpa?: number;
+  condition?: string;
+  message?: string;
+}

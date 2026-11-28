@@ -1,5 +1,6 @@
-import React from 'react';
-import { DisasterIncident } from '../../types/disaster';
+import React, { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import { DisasterIncident, WeatherTelemetrySnapshot } from '../../types/disaster';
 import { 
   X, 
   MapPin, 
@@ -10,34 +11,93 @@ import {
   CheckCircle, 
   Radio, 
   Activity,
-  ArrowRight,
-  Download,
-  Share2
+  CloudSun
 } from 'lucide-react';
 import { 
   getDisasterMeta, 
   getSeverityBadgeClass, 
   getStatusBadgeClass, 
-  formatCompactNumber, 
-  formatTimeAgo 
+  formatCompactNumber
 } from '../../utils/disasterUtils';
+import { fetchLiveWeatherAtCoords } from '../../services/api';
+import { modalBackdropVariants, modalPanelVariants } from '../../utils/motionTokens';
 
 interface IncidentDetailModalProps {
   incident: DisasterIncident | null;
   onClose: () => void;
+  onDispatchBroadcast?: (incident: DisasterIncident) => void;
 }
 
 export const IncidentDetailModal: React.FC<IncidentDetailModalProps> = ({
   incident,
   onClose,
+  onDispatchBroadcast,
 }) => {
+  const [liveWeather, setLiveWeather] = useState<WeatherTelemetrySnapshot | null>(null);
+  const [weatherLoading, setWeatherLoading] = useState(false);
+
+  useEffect(() => {
+    if (!incident) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [incident, onClose]);
+
+  useEffect(() => {
+    if (!incident) {
+      setLiveWeather(null);
+      return;
+    }
+
+    let cancelled = false;
+    setWeatherLoading(true);
+    setLiveWeather(null);
+
+    const [lat, lng] = incident.location.coordinates;
+    fetchLiveWeatherAtCoords(lat, lng)
+      .then((snapshot) => {
+        if (!cancelled) setLiveWeather(snapshot);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLiveWeather({
+            provider: 'offline-fallback',
+            available: false,
+            coordinates: [lat, lng],
+            observedAt: new Date().toISOString(),
+            message: 'Backend weather probe unavailable — showing stored telemetry.',
+          });
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setWeatherLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [incident]);
+
   if (!incident) return null;
 
   const meta = getDisasterMeta(incident.type);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-200">
-      <div 
+    <motion.div
+      variants={modalBackdropVariants}
+      initial="initial"
+      animate="animate"
+      exit="exit"
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm"
+    >
+      <motion.div 
+        variants={modalPanelVariants}
+        initial="initial"
+        animate="animate"
+        exit="exit"
         className="w-full max-w-3xl max-h-[90vh] bg-[#090f1c] border border-slate-700/80 rounded-2xl shadow-2xl flex flex-col overflow-hidden text-slate-100"
         onClick={(e) => e.stopPropagation()}
       >
@@ -168,7 +228,61 @@ export const IncidentDetailModal: React.FC<IncidentDetailModalProps> = ({
                   <span className="font-bold text-cyan-300">{incident.telemetry.rainfallMm} mm</span>
                 </div>
               )}
+              {incident.telemetry.depthKm !== undefined && (
+                <div className="p-2.5 rounded-lg bg-[#070d18] border border-slate-800 flex justify-between">
+                  <span className="text-slate-500">HYPOCENTER DEPTH:</span>
+                  <span className="font-bold text-amber-300">{incident.telemetry.depthKm} km</span>
+                </div>
+              )}
             </div>
+          </div>
+
+          {/* Live Coordinate Weather Probe (Phase 3) */}
+          <div className="p-3.5 rounded-xl bg-[#091224] border border-indigo-800/40 text-xs">
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <div className="flex items-center gap-1.5 text-indigo-300 font-mono font-bold uppercase text-[11px]">
+                <CloudSun className="w-4 h-4 text-cyan-400" />
+                <span>Live Coordinate Atmospheric Probe</span>
+              </div>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 uppercase">
+                {weatherLoading ? 'PROBING...' : liveWeather?.provider || 'STANDBY'}
+              </span>
+            </div>
+
+            {weatherLoading ? (
+              <p className="text-[11px] font-mono text-slate-400">
+                Querying live meteorological conditions at [{incident.location.coordinates[0].toFixed(2)}, {incident.location.coordinates[1].toFixed(2)}]...
+              </p>
+            ) : liveWeather?.available ? (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 font-mono text-[11px]">
+                <div className="p-2 rounded bg-[#070c17] border border-slate-800">
+                  <span className="text-slate-500 block">TEMP / COND</span>
+                  <span className="font-bold text-white">
+                    {liveWeather.temperatureC ?? '--'}°C • {liveWeather.condition || 'Observed'}
+                  </span>
+                </div>
+                <div className="p-2 rounded bg-[#070c17] border border-slate-800">
+                  <span className="text-slate-500 block">WIND / GUST</span>
+                  <span className="font-bold text-cyan-300">
+                    {liveWeather.windSpeedKph ?? '--'} / {liveWeather.gustKph ?? '--'} km/h
+                  </span>
+                </div>
+                <div className="p-2 rounded bg-[#070c17] border border-slate-800">
+                  <span className="text-slate-500 block">HUMIDITY</span>
+                  <span className="font-bold text-emerald-300">{liveWeather.humidity ?? '--'}%</span>
+                </div>
+                <div className="p-2 rounded bg-[#070c17] border border-slate-800">
+                  <span className="text-slate-500 block">PRECIP / PRESS</span>
+                  <span className="font-bold text-amber-300">
+                    {liveWeather.rainfallMm ?? 0} mm • {liveWeather.pressureHpa ?? '--'} hPa
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <p className="text-[11px] font-mono text-slate-400">
+                {liveWeather?.message || 'Live external atmospheric probe offline — utilizing local sensor array telemetry.'}
+              </p>
+            )}
           </div>
 
           {/* AI Decision Support & Threat Assessment */}
@@ -240,18 +354,23 @@ export const IncidentDetailModal: React.FC<IncidentDetailModalProps> = ({
             >
               Close Briefing
             </button>
-            <button
+            <motion.button
+              whileTap={{ scale: 0.96 }}
               onClick={() => {
-                alert(`Civilian Emergency Broadcast triggered for: ${incident.title}`);
+                if (onDispatchBroadcast) {
+                  onDispatchBroadcast(incident);
+                } else {
+                  alert(`Civilian Emergency Broadcast triggered for: ${incident.title}`);
+                }
               }}
               className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-mono font-bold tracking-wide transition-colors cursor-pointer flex items-center gap-1.5 shadow-lg shadow-rose-900/40"
             >
               <Radio className="w-3.5 h-3.5" />
               <span>DISPATCH BROADCAST</span>
-            </button>
+            </motion.button>
           </div>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 };

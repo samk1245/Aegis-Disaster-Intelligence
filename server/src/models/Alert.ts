@@ -12,6 +12,8 @@ export interface IAlert extends Document {
   expiresAt: Date;
   active: boolean;
   issuedBy: string;
+  externalId?: string;
+  feedProvider?: 'seed' | 'manual' | 'usgs' | 'gdacs' | 'noaa';
 }
 
 const AlertSchema = new Schema<IAlert>(
@@ -34,7 +36,13 @@ const AlertSchema = new Schema<IAlert>(
     broadcastTime: { type: Date, default: Date.now },
     expiresAt: { type: Date, required: true },
     active: { type: Boolean, default: true, index: true },
-    issuedBy: { type: String, required: true }
+    issuedBy: { type: String, required: true },
+    externalId: { type: String, trim: true },
+    feedProvider: {
+      type: String,
+      enum: ['seed', 'manual', 'usgs', 'gdacs', 'noaa'],
+      default: 'manual'
+    }
   },
   {
     timestamps: true,
@@ -50,5 +58,6 @@ const AlertSchema = new Schema<IAlert>(
 );
 
 AlertSchema.index({ active: 1, severity: 1, expiresAt: 1 });
+AlertSchema.index({ externalId: 1 }, { unique: true, sparse: true });
 
 export const Alert = mongoose.model<IAlert>('Alert', AlertSchema);

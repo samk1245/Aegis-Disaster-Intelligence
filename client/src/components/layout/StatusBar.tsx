@@ -35,7 +35,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({ lastSync, apiSource = 'Off
 
         <div className="flex items-center gap-1 text-slate-400">
           <CheckCircle2 className={`w-3 h-3 ${isLive ? 'text-emerald-500' : 'text-amber-500'}`} />
-          <span>AGEIS v2.0 • {apiSource}</span>
+          <span>AGEIS v3.0 • {apiSource}</span>
         </div>
       </div>
     </footer>

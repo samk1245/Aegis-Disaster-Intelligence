@@ -65,6 +65,8 @@ export interface IDisaster extends Document {
   updatedAt: Date;
   source: string;
   verifiedByAgency: string;
+  externalId?: string;
+  feedProvider?: 'seed' | 'manual' | 'usgs' | 'gdacs' | 'noaa';
 }
 
 const DisasterSchema = new Schema<IDisaster>(
@@ -143,7 +145,13 @@ const DisasterSchema = new Schema<IDisaster>(
     reportedAt: { type: Date, default: Date.now },
     updatedAt: { type: Date, default: Date.now },
     source: { type: String, default: 'AGEIS Sensor Network' },
-    verifiedByAgency: { type: String, default: 'Disaster Management Authority' }
+    verifiedByAgency: { type: String, default: 'Disaster Management Authority' },
+    externalId: { type: String, trim: true },
+    feedProvider: {
+      type: String,
+      enum: ['seed', 'manual', 'usgs', 'gdacs', 'noaa'],
+      default: 'manual'
+    }
   },
   {
     timestamps: true,
@@ -171,5 +179,6 @@ DisasterSchema.pre('save', function (next) {
 
 DisasterSchema.index({ geoPoint: '2dsphere' });
 DisasterSchema.index({ type: 1, severity: 1, status: 1 });
+DisasterSchema.index({ externalId: 1 }, { unique: true, sparse: true });
 
 export const Disaster = mongoose.model<IDisaster>('Disaster', DisasterSchema);

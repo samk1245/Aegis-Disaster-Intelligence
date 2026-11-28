@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { Disaster } from '../models/Disaster';
 import { Resource } from '../models/Resource';
 import { isDbConnected } from '../config/db';
-import { SEED_DISASTERS, SEED_RESOURCES } from '../utils/seedData';
+import { memoryDisasters, getSeedShelterCount } from '../utils/memoryStore';
 
 export async function getDashboardStats(_req: Request, res: Response) {
   try {
@@ -32,11 +32,13 @@ export async function getDashboardStats(_req: Request, res: Response) {
       });
     }
 
-    // In-memory fallback computation
-    const activeDisasters = SEED_DISASTERS.length;
-    const criticalZones = SEED_DISASTERS.filter(d => d.severity === 'critical').length;
-    const atRiskPopulation = SEED_DISASTERS.reduce((sum, d) => sum + (d.impact?.affectedPopulation || 0), 0);
-    const evacuatedCount = SEED_DISASTERS.reduce((sum, d) => sum + (d.impact?.displacedCount || 0), 0);
+    // In-memory fallback computation using live in-memory store (includes Phase 3 synced events)
+    const active = memoryDisasters.filter(d => d.status !== 'resolved');
+    const activeDisasters = active.length;
+    const criticalZones = active.filter(d => d.severity === 'critical').length;
+    const atRiskPopulation = active.reduce((sum, d) => sum + (d.impact?.affectedPopulation || 0), 0);
+    const evacuatedCount = active.reduce((sum, d) => sum + (d.impact?.displacedCount || 0), 0);
+    const sheltersOpen = getSeedShelterCount() || 142;
 
     return res.json({
       success: true,
@@ -46,8 +48,8 @@ export async function getDashboardStats(_req: Request, res: Response) {
         criticalZones,
         atRiskPopulation,
         evacuatedCount,
-        sheltersOpen: 142,
-        emergencyUnitsDeployed: 485,
+        sheltersOpen,
+        emergencyUnitsDeployed: 485 + Math.max(0, activeDisasters - 6) * 12,
         systemReadinessPercent: 94.6,
         lastSync: new Date().toISOString()
       }

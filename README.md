@@ -106,19 +106,32 @@ npm run dev
 ```
 Open [http://localhost:5173](http://localhost:5173) in your browser.
 
-### 2. Production Build Verification
+### 2. Backend API Server (Phase 2 & Phase 3)
 ```bash
-cd client
-npm run build
+# Start backend Express + MongoDB/In-Memory API (port 5000)
+npm run server:dev
+
+# Run backend unit & integration tests
+npm run server:test
 ```
-The build compiles cleanly with zero TypeScript errors into the `client/dist/` directory.
+New Phase 3 Telemetry Endpoints:
+- `GET /api/telemetry/status` — Upstream feed diagnostics (USGS, NOAA/NWS, GDACS, OpenWeatherMap/Open-Meteo).
+- `POST /api/telemetry/sync` — Pulls and deduplicates live external disaster/alert feeds with TTL caching and offline resilience.
+- `GET /api/telemetry/weather?lat=<lat>&lng=<lng>` — Live coordinate atmospheric probe via OpenWeatherMap (`WEATHER_API_KEY`) or zero-key Open-Meteo fallback.
+
+### 3. Production Build Verification
+```bash
+npm run client:build
+npm --prefix server run build
+```
 
 ---
 
-## 🗺️ Roadmap & Upcoming Phases
+## 🗺️ Roadmap & Phases
 
-- **Phase 2**: Express.js REST API endpoints, MongoDB Mongoose models for Incidents, Resources, and Reports.
-- **Phase 3**: Live weather APIs (OpenWeatherMap, NOAA, GDACS, USGS Earthquake API) integration.
+- **Phase 1** *(Completed)*: Military-grade tactical React + Leaflet + Recharts command dashboard.
+- **Phase 2** *(Completed)*: Express.js REST API endpoints, MongoDB Mongoose models with `2dsphere` geospatial indexing, seeding, and resilient in-memory fallback.
+- **Phase 3** *(Completed)*: Live external telemetry integration (USGS Earthquake GeoJSON, NOAA/NWS Severe Alerts, GDACS Global Hazards, OpenWeatherMap / Open-Meteo atmospheric probes) with TTL caching and Framer Motion tactical UI polish.
 - **Phase 4**: Real Gemini API integration for automated disaster threat summarization and contextual evacuation advice.
 - **Phase 5**: Community incident submission forms with geolocation, image upload, and verification workflow.
 - **Phase 6**: JWT authentication, administrative verification panel, automated audit logs, and deployment.

@@ -4,6 +4,9 @@ import {
   EmergencyAlert,
   RegionalRiskMetric,
   DashboardStats,
+  TelemetryStatusPayload,
+  TelemetrySyncReport,
+  WeatherTelemetrySnapshot,
 } from '../types/disaster';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
@@ -15,6 +18,7 @@ export interface BackendHealth {
     connected: boolean;
     engine: string;
   };
+  telemetry?: TelemetryStatusPayload;
 }
 
 export interface ApiSyncPayload {
@@ -25,15 +29,21 @@ export interface ApiSyncPayload {
   stats: DashboardStats;
   source: string;
   dbEngine: string;
+  telemetry?: TelemetryStatusPayload;
 }
 
-async function fetchJson<T>(endpoint: string): Promise<T> {
+async function fetchJson<T>(endpoint: string, init?: RequestInit, timeoutMs = 4500): Promise<T> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 3500);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(`${API_BASE}${endpoint}`, {
+      ...init,
       signal: controller.signal,
-      headers: { Accept: 'application/json' },
+      headers: {
+        Accept: 'application/json',
+        ...(init?.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(init?.headers || {}),
+      },
     });
     if (!res.ok) {
       throw new Error(`HTTP ${res.status} on ${endpoint}`);
@@ -63,5 +73,45 @@ export async function fetchCommandCenterData(): Promise<ApiSyncPayload> {
     stats: statsRes.data,
     source: disastersRes.source || 'api',
     dbEngine: health.database?.engine || 'AGEIS Command API',
+    telemetry: health.telemetry,
   };
+}
+
+export async function syncLiveTelemetry(force = false): Promise<TelemetrySyncReport> {
+  const res = await fetchJson<{ success: boolean; data: TelemetrySyncReport }>(
+    '/telemetry/sync',
+    {
+      method: 'POST',
+      body: JSON.stringify({ force }),
+    },
+    9000
+  );
+  return res.data;
+}
+
+export async function fetchLiveWeatherAtCoords(
+  lat: number,
+  lng: number
+): Promise<WeatherTelemetrySnapshot> {
+  const res = await fetchJson<{ success: boolean; data: WeatherTelemetrySnapshot }>(
+    `/telemetry/weather?lat=${encodeURIComponent(lat)}&lng=${encodeURIComponent(lng)}`,
+    undefined,
+    6500
+  );
+  return res.data;
+}
+
+export async function createEmergencyBroadcast(payload: {
+  headline: string;
+  severity: EmergencyAlert['severity'];
+  targetArea: string;
+  disasterType: EmergencyAlert['disasterType'];
+  instructions: string[];
+  issuedBy: string;
+}): Promise<EmergencyAlert> {
+  const res = await fetchJson<{ success: boolean; data: EmergencyAlert }>('/alerts', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return res.data;
 }

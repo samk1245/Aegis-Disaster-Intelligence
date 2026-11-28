@@ -1,7 +1,8 @@
 import React from 'react';
+import { motion } from 'framer-motion';
 import { EmergencyAlert } from '../../types/disaster';
-import { AlertCircle, Bell, ArrowRight, ShieldAlert, Radio } from 'lucide-react';
-import { getDisasterMeta } from '../../utils/disasterUtils';
+import { Radio } from 'lucide-react';
+import { staggerGridVariants, bannerSlideVariants } from '../../utils/motionTokens';
 
 interface EmergencyAlertBannerProps {
   alerts: EmergencyAlert[];
@@ -12,14 +13,19 @@ export const EmergencyAlertBanner: React.FC<EmergencyAlertBannerProps> = ({ aler
   if (!alerts || alerts.length === 0) return null;
 
   return (
-    <div className="space-y-2 mb-3">
+    <motion.div
+      variants={staggerGridVariants}
+      initial="initial"
+      animate="animate"
+      className="space-y-2 mb-3"
+    >
       {alerts.slice(0, 2).map((alert) => {
-        const meta = getDisasterMeta(alert.disasterType);
         const isCritical = alert.severity === 'critical';
 
         return (
-          <div
+          <motion.div
             key={alert.id}
+            variants={bannerSlideVariants}
             className={`p-3 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-md ${
               isCritical
                 ? 'bg-rose-950/40 border-rose-800/80 text-rose-200'
@@ -62,9 +68,9 @@ export const EmergencyAlertBanner: React.FC<EmergencyAlertBannerProps> = ({ aler
                 ISSUED BY: {alert.issuedBy}
               </span>
             </div>
-          </div>
+          </motion.div>
         );
       })}
-    </div>
+    </motion.div>
   );
 };
