@@ -1,8 +1,8 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'motion/react';
 import { CloudLightning, RefreshCw, Satellite, Waves, Radio } from 'lucide-react';
 import { TelemetryProviderHealth, TelemetryStatusPayload } from '../../types/disaster';
-import { bannerSlideVariants } from '../../utils/motionTokens';
+import { alertBannerVariants, MOTION_DURATIONS, MOTION_EASE } from '../../utils/motionTokens';
 
 interface TelemetryFeedStripProps {
   telemetry?: TelemetryStatusPayload;
@@ -63,17 +63,19 @@ export const TelemetryFeedStrip: React.FC<TelemetryFeedStripProps> = ({
 
   return (
     <motion.div
-      variants={bannerSlideVariants}
+      variants={alertBannerVariants}
       initial="initial"
       animate="animate"
-      className="p-2.5 sm:px-3.5 rounded-xl bg-[#090f1d] border border-slate-800/90 flex flex-col xl:flex-row items-start xl:items-center justify-between gap-2.5 shadow-lg"
+      className="relative overflow-hidden p-2.5 sm:px-3.5 rounded-xl bg-[#090f1d] border border-slate-800/90 flex flex-col xl:flex-row items-start xl:items-center justify-between gap-2.5 shadow-lg"
     >
       <div className="flex items-center gap-2 text-[11px] font-mono">
-        <span className={`w-2 h-2 rounded-full ${isLiveBackend ? 'bg-cyan-400 animate-pulse' : 'bg-amber-400'}`} />
+        <span
+          className={`w-2 h-2 rounded-full ${isLiveBackend ? 'bg-cyan-400' : 'bg-amber-400'}`}
+        />
         <span className="font-bold uppercase tracking-wider text-slate-200">
           Phase 3 External Telemetry Mesh
         </span>
-        <span className="hidden sm:inline text-slate-500">|</span>
+        <span className="hidden sm:inline text-slate-600">|</span>
         <span className="hidden sm:inline text-slate-400">
           {telemetry?.weatherEngine || (isLiveBackend ? 'Live Feeds Ready' : 'Offline Resilient Mode')}
         </span>
@@ -88,15 +90,26 @@ export const TelemetryFeedStrip: React.FC<TelemetryFeedStripProps> = ({
                 <div
                   key={key}
                   title={data.error || `${data.label}: ${data.recordsUpserted} synced`}
-                  className={`flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[10px] font-mono ${style.pill}`}
+                  className={`flex items-center gap-1.5 px-2 py-1 rounded-lg border text-[10px] font-mono transition-colors ${style.pill}`}
                 >
                   {icon}
                   <span className="text-slate-200 font-semibold">{key.toUpperCase()}</span>
                   <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`} />
-                  <span>{style.label}</span>
-                  {data.recordsUpserted > 0 && (
-                    <span className="text-slate-400">({data.recordsUpserted})</span>
-                  )}
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.span
+                      key={`${style.label}-${data.recordsUpserted}`}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: MOTION_DURATIONS.micro, ease: MOTION_EASE.tactical }}
+                      className="flex items-center gap-1 tabular-nums"
+                    >
+                      <span>{style.label}</span>
+                      {data.recordsUpserted > 0 && (
+                        <span className="text-slate-400">({data.recordsUpserted})</span>
+                      )}
+                    </motion.span>
+                  </AnimatePresence>
                 </div>
               );
             })}
@@ -108,7 +121,7 @@ export const TelemetryFeedStrip: React.FC<TelemetryFeedStripProps> = ({
         )}
 
         <motion.button
-          whileTap={{ scale: 0.96 }}
+          whileTap={{ scale: 0.97 }}
           onClick={onForceLiveSync}
           disabled={isSyncing}
           className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-950/60 hover:bg-cyan-900/60 text-cyan-300 border border-cyan-700/50 text-[10px] font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-50"
@@ -117,6 +130,26 @@ export const TelemetryFeedStrip: React.FC<TelemetryFeedStripProps> = ({
           <span>{isSyncing ? 'PULLING FEEDS...' : 'PULL LIVE FEEDS'}</span>
         </motion.button>
       </div>
+
+      {/* Active telemetry pull progress sweep along bottom hairline */}
+      <AnimatePresence>
+        {isSyncing && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: MOTION_DURATIONS.micro }}
+            className="absolute bottom-0 inset-x-0 h-[2px] bg-cyan-950/60 overflow-hidden pointer-events-none"
+          >
+            <motion.div
+              initial={{ x: '-100%' }}
+              animate={{ x: '250%' }}
+              transition={{ duration: 1.1, repeat: Infinity, ease: 'easeInOut' }}
+              className="h-full w-1/3 bg-gradient-to-r from-transparent via-cyan-400 to-transparent"
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 };

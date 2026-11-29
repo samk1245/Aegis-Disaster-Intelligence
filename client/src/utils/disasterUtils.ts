@@ -33,7 +33,7 @@ export function getSeverityBadgeClass(severity: SeverityLevel): string {
 export function getStatusBadgeClass(status: IncidentStatus): string {
   switch (status) {
     case 'evacuating':
-      return 'bg-rose-950/80 text-rose-300 border border-rose-700/50 animate-pulse';
+      return 'bg-rose-950/90 text-rose-300 border border-rose-600/60';
     case 'active':
       return 'bg-amber-950/80 text-amber-300 border border-amber-700/50';
     case 'monitoring':
@@ -123,14 +123,15 @@ export function getResourceCategoryMeta(cat: ResourceCategory): { label: string;
   }
 }
 
-export function formatCompactNumber(num: number): string {
-  if (num >= 1_000_000) {
-    return `${(num / 1_000_000).toFixed(1)}M`;
+export function formatCompactNumber(num: number | undefined | null): string {
+  const safe = typeof num === 'number' && Number.isFinite(num) ? num : 0;
+  if (safe >= 1_000_000) {
+    return `${(safe / 1_000_000).toFixed(1)}M`;
   }
-  if (num >= 1_000) {
-    return `${(num / 1_000).toFixed(1)}K`;
+  if (safe >= 1_000) {
+    return `${(safe / 1_000).toFixed(1)}K`;
   }
-  return num.toLocaleString();
+  return safe.toLocaleString();
 }
 
 export function formatTimeAgo(isoString: string): string {

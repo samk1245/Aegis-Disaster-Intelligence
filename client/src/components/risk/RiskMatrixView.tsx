@@ -1,9 +1,14 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import { RegionalRiskMetric } from '../../types/disaster';
 import { getDisasterMeta } from '../../utils/disasterUtils';
 import { ArrowUpRight, ArrowDownRight, Minus, BrainCircuit } from 'lucide-react';
-import { staggerGridVariants, staggerCardVariants, MOTION_DURATIONS, MOTION_EASE } from '../../utils/motionTokens';
+import {
+  tacticalGridVariants,
+  tacticalItemVariants,
+  MOTION_DURATIONS,
+  MOTION_EASE,
+} from '../../utils/motionTokens';
 
 interface RiskMatrixViewProps {
   risks: RegionalRiskMetric[];
@@ -29,7 +34,7 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({ risks }) => {
           </p>
         </div>
 
-        <div className="flex items-center gap-3 bg-[#0d1424] px-4 py-2.5 rounded-lg border border-slate-800 font-mono text-xs">
+        <div className="flex items-center gap-3 bg-[#0d1424] px-4 py-2.5 rounded-lg border border-slate-800 font-mono text-xs tabular-nums">
           <div>
             <span className="text-slate-500 block text-[10px]">MONITORED THEATERS</span>
             <span className="text-purple-400 font-bold text-base">{risks.length} REGIONS</span>
@@ -38,7 +43,7 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({ risks }) => {
           <div>
             <span className="text-slate-500 block text-[10px]">CRITICAL ZONES</span>
             <span className="text-rose-400 font-bold text-base">
-              {risks.filter(r => r.category === 'Critical').length} ACTIVE
+              {risks.filter((r) => r.category === 'Critical').length} ACTIVE
             </span>
           </div>
         </div>
@@ -46,12 +51,12 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({ risks }) => {
 
       {/* Risk Cards Grid */}
       <motion.div
-        variants={staggerGridVariants}
+        variants={tacticalGridVariants}
         initial="initial"
         animate="animate"
         className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5"
       >
-        {risks.map((risk) => {
+        {risks.map((risk, index) => {
           const meta = getDisasterMeta(risk.primaryHazard);
           const isCritical = risk.category === 'Critical';
           const isHigh = risk.category === 'High';
@@ -59,20 +64,22 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({ risks }) => {
           return (
             <motion.div
               key={risk.id}
-              variants={staggerCardVariants}
-              whileHover={{ y: -2 }}
-              className={`p-4 rounded-xl border transition-colors duration-200 relative overflow-hidden flex flex-col justify-between ${
+              variants={tacticalItemVariants}
+              className={`p-4 rounded-xl border transition-colors duration-150 relative overflow-hidden flex flex-col justify-between ${
                 isCritical
-                  ? 'bg-[#100f1c] border-rose-900/60 shadow-lg'
+                  ? 'bg-[#100f1c] border-rose-900/60 hover:border-rose-700/70 shadow-lg'
                   : isHigh
-                  ? 'bg-[#0f121d] border-amber-900/60'
-                  : 'bg-[#0c101c] border-slate-800/80'
+                  ? 'bg-[#0f121d] border-amber-900/60 hover:border-amber-700/70'
+                  : 'bg-[#0c101c] border-slate-800/80 hover:border-slate-700'
               }`}
             >
               <div>
                 {/* Region & Hazard Header */}
                 <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-1.5 font-mono text-xs font-semibold" style={{ color: meta.colorHex }}>
+                  <div
+                    className="flex items-center gap-1.5 font-mono text-xs font-semibold"
+                    style={{ color: meta.colorHex }}
+                  >
                     <span>{meta.iconSymbol}</span>
                     <span>{meta.label}</span>
                   </div>
@@ -95,9 +102,17 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({ risks }) => {
 
                 {/* Composite Risk Score Meter */}
                 <div className="mb-4">
-                  <div className="flex items-center justify-between text-xs font-mono mb-1.5">
+                  <div className="flex items-center justify-between text-xs font-mono mb-1.5 tabular-nums">
                     <span className="text-slate-400">COMPOSITE RISK INDEX:</span>
-                    <span className={`font-bold ${isCritical ? 'text-rose-400' : isHigh ? 'text-amber-400' : 'text-yellow-400'}`}>
+                    <span
+                      className={`font-bold ${
+                        isCritical
+                          ? 'text-rose-400'
+                          : isHigh
+                          ? 'text-amber-400'
+                          : 'text-yellow-400'
+                      }`}
+                    >
                       {risk.compositeRiskScore} / 100
                     </span>
                   </div>
@@ -105,7 +120,11 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({ risks }) => {
                     <motion.div
                       initial={{ scaleX: 0 }}
                       animate={{ scaleX: 1 }}
-                      transition={{ duration: MOTION_DURATIONS.slow, ease: MOTION_EASE.enter }}
+                      transition={{
+                        duration: MOTION_DURATIONS.meter,
+                        delay: Math.min(index * 0.04, 0.24),
+                        ease: MOTION_EASE.tactical,
+                      }}
                       className={`h-full rounded-full origin-left ${
                         isCritical ? 'bg-rose-500' : isHigh ? 'bg-amber-500' : 'bg-yellow-500'
                       }`}
@@ -115,28 +134,34 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({ risks }) => {
                 </div>
 
                 {/* Risk Sub-factors Breakdown */}
-                <div className="space-y-1.5 text-[11px] font-mono mb-4">
+                <div className="space-y-1.5 text-[11px] font-mono mb-4 tabular-nums">
                   <div className="flex items-center justify-between text-slate-400">
                     <span>Environmental Threat:</span>
                     <span className="text-slate-200 font-bold">{risk.factors.environmental}%</span>
                   </div>
                   <div className="flex items-center justify-between text-slate-400">
                     <span>Population Exposure:</span>
-                    <span className="text-slate-200 font-bold">{risk.factors.populationDensity}%</span>
+                    <span className="text-slate-200 font-bold">
+                      {risk.factors.populationDensity}%
+                    </span>
                   </div>
                   <div className="flex items-center justify-between text-slate-400">
                     <span>Infrastructure Fragility:</span>
-                    <span className="text-slate-200 font-bold">{risk.factors.infrastructureVulnerability}%</span>
+                    <span className="text-slate-200 font-bold">
+                      {risk.factors.infrastructureVulnerability}%
+                    </span>
                   </div>
                   <div className="flex items-center justify-between text-slate-400">
                     <span>Early Warning Efficacy:</span>
-                    <span className="text-emerald-400 font-bold">{risk.factors.earlyWarningCoverage}%</span>
+                    <span className="text-emerald-400 font-bold">
+                      {risk.factors.earlyWarningCoverage}%
+                    </span>
                   </div>
                 </div>
               </div>
 
               {/* Footer Trend & Alerts count */}
-              <div className="pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-slate-400">
+              <div className="pt-2.5 border-t border-slate-800/80 flex items-center justify-between text-[11px] font-mono text-slate-400 tabular-nums">
                 <div className="flex items-center gap-1">
                   <span>Trend:</span>
                   {risk.trend === 'increasing' ? (

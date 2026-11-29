@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { MotionConfig, AnimatePresence, motion } from 'framer-motion';
+import { MotionConfig, AnimatePresence, motion } from 'motion/react';
 import { Header } from './components/layout/Header';
 import { Sidebar, ActiveTab } from './components/layout/Sidebar';
 import { StatusBar } from './components/layout/StatusBar';
@@ -20,10 +20,10 @@ import {
   createEmergencyBroadcast,
 } from './services/api';
 import {
-  tabContentVariants,
+  viewTransitionVariants,
   toastVariants,
-  staggerGridVariants,
-  staggerCardVariants,
+  tacticalGridVariants,
+  tacticalItemVariants,
 } from './utils/motionTokens';
 
 import {
@@ -159,7 +159,7 @@ export const App: React.FC = () => {
       targetArea: `${incident.location.name}, ${incident.location.country}`,
       disasterType: incident.type,
       instructions:
-        incident.recommendations.length > 0
+        (incident.recommendations || []).length > 0
           ? incident.recommendations.slice(0, 3)
           : ['Follow local civil defense directives and proceed to nearest safe shelter.'],
       issuedBy: 'AGEIS Tactical EOC Command',
@@ -227,7 +227,7 @@ export const App: React.FC = () => {
               {activeTab === 'operations' && (
                 <motion.div
                   key="operations"
-                  variants={tabContentVariants}
+                  variants={viewTransitionVariants}
                   initial="initial"
                   animate="animate"
                   exit="exit"
@@ -292,7 +292,7 @@ export const App: React.FC = () => {
               {activeTab === 'incidents' && (
                 <motion.div
                   key="incidents"
-                  variants={tabContentVariants}
+                  variants={viewTransitionVariants}
                   initial="initial"
                   animate="animate"
                   exit="exit"
@@ -305,7 +305,7 @@ export const App: React.FC = () => {
                         Comprehensive catalog of active emergencies, verification states, and impact telemetry.
                       </p>
                     </div>
-                    <div className="px-3 py-1.5 rounded bg-slate-900 border border-slate-800 font-mono text-xs text-slate-300">
+                    <div className="px-3 py-1.5 rounded bg-slate-900 border border-slate-800 font-mono text-xs text-slate-300 tabular-nums">
                       {incidents.length} TOTAL REPORTS
                     </div>
                   </div>
@@ -325,7 +325,7 @@ export const App: React.FC = () => {
               {activeTab === 'risk' && (
                 <motion.div
                   key="risk"
-                  variants={tabContentVariants}
+                  variants={viewTransitionVariants}
                   initial="initial"
                   animate="animate"
                   exit="exit"
@@ -338,7 +338,7 @@ export const App: React.FC = () => {
               {activeTab === 'alerts' && (
                 <motion.div
                   key="alerts"
-                  variants={tabContentVariants}
+                  variants={viewTransitionVariants}
                   initial="initial"
                   animate="animate"
                   exit="exit"
@@ -351,13 +351,13 @@ export const App: React.FC = () => {
                         Direct warnings issued to citizens, local responders, and coastal authorities.
                       </p>
                     </div>
-                    <span className="px-2.5 py-1 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 font-mono text-xs font-bold">
+                    <span className="px-2.5 py-1 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 font-mono text-xs font-bold tabular-nums">
                       {activeAlerts.length} ACTIVE DISPATCHES
                     </span>
                   </div>
 
                   <motion.div
-                    variants={staggerGridVariants}
+                    variants={tacticalGridVariants}
                     initial="initial"
                     animate="animate"
                     className="grid grid-cols-1 md:grid-cols-2 gap-3.5"
@@ -365,12 +365,11 @@ export const App: React.FC = () => {
                     {activeAlerts.map((alert) => (
                       <motion.div
                         key={alert.id}
-                        variants={staggerCardVariants}
-                        whileHover={{ y: -2 }}
-                        className={`p-4 rounded-xl border ${
+                        variants={tacticalItemVariants}
+                        className={`p-4 rounded-xl border transition-colors ${
                           alert.severity === 'critical'
-                            ? 'bg-[#120e1a] border-rose-800/80'
-                            : 'bg-[#121118] border-amber-800/80'
+                            ? 'bg-[#120e1a] border-rose-800/80 hover:border-rose-700'
+                            : 'bg-[#121118] border-amber-800/80 hover:border-amber-700'
                         }`}
                       >
                         <div className="flex items-center justify-between mb-2">
@@ -406,7 +405,7 @@ export const App: React.FC = () => {
                           </ul>
                         </div>
 
-                        <div className="pt-2 border-t border-slate-800 text-[10px] font-mono text-slate-500 flex justify-between">
+                        <div className="pt-2 border-t border-slate-800 text-[10px] font-mono text-slate-500 flex justify-between tabular-nums">
                           <span>Authority: {alert.issuedBy}</span>
                           <span>Expires: {new Date(alert.expiresAt).toLocaleTimeString()}</span>
                         </div>
@@ -420,7 +419,7 @@ export const App: React.FC = () => {
               {activeTab === 'resources' && (
                 <motion.div
                   key="resources"
-                  variants={tabContentVariants}
+                  variants={viewTransitionVariants}
                   initial="initial"
                   animate="animate"
                   exit="exit"
@@ -433,7 +432,7 @@ export const App: React.FC = () => {
               {activeTab === 'ai_hub' && (
                 <motion.div
                   key="ai_hub"
-                  variants={tabContentVariants}
+                  variants={viewTransitionVariants}
                   initial="initial"
                   animate="animate"
                   exit="exit"

@@ -1,15 +1,15 @@
 import React from 'react';
-import { motion } from 'framer-motion';
-import { 
-  Compass, 
-  AlertTriangle, 
-  Radio, 
-  Building2, 
-  BrainCircuit, 
+import { motion } from 'motion/react';
+import {
+  Compass,
+  AlertTriangle,
+  Radio,
+  Building2,
+  BrainCircuit,
   Activity,
-  ChevronRight
+  ChevronRight,
 } from 'lucide-react';
-import { MOTION_SPRINGS } from '../../utils/motionTokens';
+import { MOTION_SPRINGS, MOTION_DURATIONS, MOTION_EASE } from '../../utils/motionTokens';
 
 export type ActiveTab = 'operations' | 'incidents' | 'risk' | 'alerts' | 'resources' | 'ai_hub';
 
@@ -43,7 +43,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'Incident Intelligence',
       icon: <AlertTriangle className="w-4 h-4 text-amber-400" />,
       badge: activeDisastersCount,
-      badgeColor: 'bg-rose-500/20 text-rose-400 border border-rose-500/30',
+      badgeColor: 'bg-rose-500/15 text-rose-400 border border-rose-500/30',
     },
     {
       id: 'risk',
@@ -55,7 +55,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       label: 'Emergency Broadcasts',
       icon: <Radio className="w-4 h-4 text-rose-400" />,
       badge: criticalAlertsCount,
-      badgeColor: 'bg-rose-500 text-white animate-pulse',
+      badgeColor: 'bg-rose-600 text-white border border-rose-400/30',
     },
     {
       id: 'resources',
@@ -66,8 +66,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: 'ai_hub',
       label: 'AI Preparedness Hub',
       icon: <BrainCircuit className="w-4 h-4 text-indigo-400" />,
-      badge: 'AI',
-      badgeColor: 'bg-indigo-500/20 text-indigo-300 border border-indigo-500/30',
+      badge: 'CORE',
+      badgeColor: 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30',
     },
   ];
 
@@ -85,19 +85,21 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <motion.button
                 key={item.id}
                 onClick={() => onTabChange(item.id)}
-                whileTap={{ scale: 0.985 }}
+                whileTap={{ scale: 0.99 }}
                 className={`relative flex items-center justify-between w-full px-3 py-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                   isActive
                     ? 'text-white font-semibold'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/40'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/35'
                 }`}
               >
                 {isActive && (
                   <motion.span
                     layoutId="activeNavPill"
-                    transition={MOTION_SPRINGS.navIndicator}
-                    className="absolute inset-0 rounded-lg bg-slate-800/90 border border-slate-700 shadow-md"
-                  />
+                    transition={MOTION_SPRINGS.reticle}
+                    className="absolute inset-0 rounded-lg bg-[#121a2d] border border-slate-700/80 shadow-sm"
+                  >
+                    <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r bg-cyan-400" />
+                  </motion.span>
                 )}
                 <div className="relative z-10 flex items-center gap-3">
                   <span className="p-1 rounded bg-[#0e1627] border border-slate-800">
@@ -109,14 +111,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <div className="relative z-10 flex items-center gap-1.5">
                   {item.badge !== undefined && (
                     <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold ${
+                      className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold tabular-nums ${
                         item.badgeColor || 'bg-slate-800 text-slate-400'
                       }`}
                     >
                       {item.badge}
                     </span>
                   )}
-                  {isActive && <ChevronRight className="w-3.5 h-3.5 text-cyan-400" />}
+                  {isActive && (
+                    <motion.span
+                      initial={{ opacity: 0, x: -4 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ duration: MOTION_DURATIONS.micro, ease: MOTION_EASE.tactical }}
+                    >
+                      <ChevronRight className="w-3.5 h-3.5 text-cyan-400" />
+                    </motion.span>
+                  )}
                 </div>
               </motion.button>
             );
@@ -134,7 +144,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           <div className="text-slate-200 font-semibold truncate">
             National EOC Cluster Alpha
           </div>
-          <div className="text-[10px] text-slate-500 mt-1 font-mono">
+          <div className="text-[10px] text-slate-500 mt-1 font-mono tabular-nums">
             IP: 10.244.18.92 • SECURE
           </div>
         </div>

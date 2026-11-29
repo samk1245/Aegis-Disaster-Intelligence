@@ -71,41 +71,51 @@
   color: #f87171 !important;
 }
 
-/* Pulsing radar effects */
+/* Compositor-only pulsing radar effects (transform + opacity, zero box-shadow repaint) */
 @keyframes ring-pulse {
   0% {
-    transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+    transform: scale(0.9);
+    opacity: 0.72;
   }
   70% {
-    transform: scale(1.15);
-    box-shadow: 0 0 0 14px rgba(239, 68, 68, 0);
+    transform: scale(1.65);
+    opacity: 0;
   }
   100% {
-    transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(239, 68, 68, 0);
+    transform: scale(1.65);
+    opacity: 0;
   }
 }
 
 .pulse-ring-critical {
-  animation: ring-pulse 1.8s infinite;
+  animation: ring-pulse 2s cubic-bezier(0.19, 1, 0.22, 1) infinite;
+  will-change: transform, opacity;
 }
 
 @keyframes ring-pulse-high {
   0% {
-    transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.7);
+    transform: scale(0.92);
+    opacity: 0.56;
   }
   70% {
-    transform: scale(1.15);
-    box-shadow: 0 0 0 12px rgba(249, 115, 22, 0);
+    transform: scale(1.5);
+    opacity: 0;
   }
   100% {
-    transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(249, 115, 22, 0);
+    transform: scale(1.5);
+    opacity: 0;
   }
 }
 
 .pulse-ring-high {
-  animation: ring-pulse-high 2s infinite;
+  animation: ring-pulse-high 2.4s cubic-bezier(0.19, 1, 0.22, 1) infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse-ring-critical,
+  .pulse-ring-high {
+    animation: none;
+    opacity: 0.35;
+  }
 }

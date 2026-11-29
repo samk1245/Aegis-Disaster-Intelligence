@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { motion } from 'framer-motion';
+import { motion } from 'motion/react';
 import {
   AreaChart,
   Area,
@@ -15,7 +15,7 @@ import { MOCK_SENSOR_TIMELINE, MOCK_DISASTER_DISTRIBUTION } from '../../data/moc
 import { DisasterIncident, DisasterType } from '../../types/disaster';
 import { getDisasterMeta } from '../../utils/disasterUtils';
 import { TrendingUp, PieChart as PieIcon } from 'lucide-react';
-import { staggerGridVariants, staggerCardVariants } from '../../utils/motionTokens';
+import { MOTION_DURATIONS, MOTION_EASE } from '../../utils/motionTokens';
 
 interface AnalyticsChartsProps {
   incidents?: DisasterIncident[];
@@ -24,7 +24,7 @@ interface AnalyticsChartsProps {
 const CustomAreaTooltip = ({ active, payload, label }: any) => {
   if (active && payload && payload.length) {
     return (
-      <div className="p-2.5 rounded-lg bg-[#0d1527] border border-slate-700 text-xs font-mono shadow-2xl">
+      <div className="p-2.5 rounded-lg bg-[#0d1527] border border-slate-700 text-xs font-mono shadow-2xl tabular-nums">
         <p className="text-slate-400 font-semibold mb-1">TIME: {label} UTC</p>
         <p className="text-rose-400 font-bold">THREAT SCORE: {payload[0]?.value}/100</p>
         <p className="text-cyan-400">EMERGENCY CALLS: {payload[1]?.value}</p>
@@ -66,16 +66,13 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ incidents = []
 
   return (
     <motion.div
-      variants={staggerGridVariants}
-      initial="initial"
-      animate="animate"
+      initial={{ opacity: 0, y: 6 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: MOTION_DURATIONS.base, ease: MOTION_EASE.tactical }}
       className="grid grid-cols-1 lg:grid-cols-3 gap-3"
     >
       {/* 24-Hour Threat Level & Sensor Load (2 Columns) */}
-      <motion.div
-        variants={staggerCardVariants}
-        className="lg:col-span-2 p-3.5 rounded-xl bg-[#0b101c] border border-slate-800/80 shadow-lg flex flex-col justify-between"
-      >
+      <div className="lg:col-span-2 p-3.5 rounded-xl bg-[#0b101c] border border-slate-800/80 shadow-lg flex flex-col justify-between">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <TrendingUp className="w-4 h-4 text-rose-500" />
@@ -85,11 +82,11 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ incidents = []
           </div>
           <div className="flex items-center gap-3 text-[10px] font-mono">
             <span className="flex items-center gap-1.5 text-rose-400">
-              <span className="w-2 h-2 rounded-full bg-rose-500"></span>
+              <span className="w-2 h-2 rounded-full bg-rose-500" />
               Threat Level
             </span>
             <span className="flex items-center gap-1.5 text-cyan-400">
-              <span className="w-2 h-2 rounded-full bg-cyan-400"></span>
+              <span className="w-2 h-2 rounded-full bg-cyan-400" />
               Emergency Load
             </span>
           </div>
@@ -100,11 +97,11 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ incidents = []
             <AreaChart data={MOCK_SENSOR_TIMELINE} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
               <defs>
                 <linearGradient id="threatGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#ef4444" stopOpacity={0.4} />
+                  <stop offset="5%" stopColor="#ef4444" stopOpacity={0.35} />
                   <stop offset="95%" stopColor="#ef4444" stopOpacity={0.0} />
                 </linearGradient>
                 <linearGradient id="callsGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.3} />
+                  <stop offset="5%" stopColor="#06b6d4" stopOpacity={0.28} />
                   <stop offset="95%" stopColor="#06b6d4" stopOpacity={0.0} />
                 </linearGradient>
               </defs>
@@ -118,6 +115,8 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ incidents = []
                 strokeWidth={2}
                 fillOpacity={1}
                 fill="url(#threatGradient)"
+                animationDuration={450}
+                animationEasing="ease-out"
               />
               <Area
                 type="monotone"
@@ -127,17 +126,16 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ incidents = []
                 strokeDasharray="4 4"
                 fillOpacity={1}
                 fill="url(#callsGradient)"
+                animationDuration={450}
+                animationEasing="ease-out"
               />
             </AreaChart>
           </ResponsiveContainer>
         </div>
-      </motion.div>
+      </div>
 
       {/* Hazard Distribution (1 Column) */}
-      <motion.div
-        variants={staggerCardVariants}
-        className="p-3.5 rounded-xl bg-[#0b101c] border border-slate-800/80 shadow-lg flex flex-col justify-between"
-      >
+      <div className="p-3.5 rounded-xl bg-[#0b101c] border border-slate-800/80 shadow-lg flex flex-col justify-between">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center gap-2">
             <PieIcon className="w-4 h-4 text-cyan-400" />
@@ -145,7 +143,9 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ incidents = []
               Active Hazard Types
             </h3>
           </div>
-          <span className="text-[10px] font-mono text-slate-500">{totalActiveCount} ACTIVE</span>
+          <span className="text-[10px] font-mono text-slate-500 tabular-nums">
+            {totalActiveCount} ACTIVE
+          </span>
         </div>
 
         <div className="h-44 w-full">
@@ -169,7 +169,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ incidents = []
                   if (active && payload && payload.length) {
                     const item = payload[0].payload;
                     return (
-                      <div className="p-1.5 rounded bg-[#0d1527] border border-slate-700 text-[10px] font-mono text-slate-200">
+                      <div className="p-1.5 rounded bg-[#0d1527] border border-slate-700 text-[10px] font-mono text-slate-200 tabular-nums">
                         {item.name}: {item.count} {item.count === 1 ? 'incident' : 'incidents'} ({item.percentage}%)
                       </div>
                     );
@@ -177,7 +177,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ incidents = []
                   return null;
                 }}
               />
-              <Bar dataKey="percentage" radius={[0, 4, 4, 0]}>
+              <Bar dataKey="percentage" radius={[0, 4, 4, 0]} animationDuration={450} animationEasing="ease-out">
                 {distribution.map((entry, index) => (
                   <Cell key={`cell-${index}`} fill={entry.color} />
                 ))}
@@ -185,7 +185,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ incidents = []
             </BarChart>
           </ResponsiveContainer>
         </div>
-      </motion.div>
+      </div>
     </motion.div>
   );
 };
