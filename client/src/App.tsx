@@ -199,7 +199,7 @@ export const App: React.FC = () => {
               initial="initial"
               animate="animate"
               exit="exit"
-              className="fixed top-14 right-4 z-50 flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-950/90 border border-emerald-700/80 text-emerald-200 text-xs font-mono shadow-2xl"
+              className="fixed top-14 right-4 z-[1100] flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-950/95 border border-emerald-700/80 text-emerald-200 text-xs font-mono shadow-2xl"
             >
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
               <span>{syncToast}</span>

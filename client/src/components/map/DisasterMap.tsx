@@ -45,10 +45,9 @@ export const DisasterMap: React.FC<DisasterMapProps> = ({
       zoomControl: false,
     });
 
-    // Dark CartoDB tactical base layer
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; <a href="https://carto.com/">CARTO</a> &copy; OpenStreetMap',
-      subdomains: 'abcd',
+    // OpenStreetMap base layer styled into dark tactical mode via .leaflet-tile filter
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       maxZoom: 19,
     }).addTo(map);
 
@@ -265,13 +264,13 @@ export const DisasterMap: React.FC<DisasterMapProps> = ({
   };
 
   return (
-    <div className="relative w-full h-full min-h-[460px] rounded-xl overflow-hidden border border-slate-800/80 bg-[#070b14] shadow-2xl">
+    <div className="relative isolate z-0 w-full h-full min-h-[460px] rounded-xl overflow-hidden border border-slate-800/80 bg-[#070b14] shadow-2xl">
       {/* Map Container */}
       <div ref={mapContainerRef} className="w-full h-full" />
 
       {/* Top Map HUD Overlay */}
       <div className="absolute top-3 left-3 right-14 z-[400] flex flex-wrap items-center gap-2 pointer-events-none">
-        <div className="pointer-events-auto flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#0b101d]/92 backdrop-blur-md border border-slate-700/70 text-xs shadow-xl">
+        <div className="pointer-events-auto flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#070b14]/95 backdrop-blur-md border border-slate-700/80 text-xs shadow-xl">
           <span className="w-2 h-2 rounded-full bg-rose-500" />
           <span className="font-mono text-slate-300 text-[11px] font-semibold tracking-wide">
             TACTICAL RADAR ONLINE

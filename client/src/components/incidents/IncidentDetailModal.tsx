@@ -119,7 +119,7 @@ export const IncidentDetailModal: React.FC<IncidentDetailModalProps> = ({
       animate="animate"
       exit="exit"
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm"
+      className="fixed inset-0 z-[1000] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm"
     >
       <motion.div
         variants={modalPanelVariants}

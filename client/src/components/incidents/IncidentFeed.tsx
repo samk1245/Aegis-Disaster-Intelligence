@@ -92,7 +92,7 @@ export const IncidentFeed: React.FC<IncidentFeedProps> = ({
                   <motion.span
                     layoutId={`severity-pill-${instanceId}`}
                     transition={MOTION_SPRINGS.reticle}
-                    className="absolute inset-0 rounded bg-rose-600 shadow-sm"
+                    className="absolute inset-0 rounded bg-rose-600 shadow-sm pointer-events-none"
                   />
                 )}
                 <span className="relative z-10">{sev}</span>

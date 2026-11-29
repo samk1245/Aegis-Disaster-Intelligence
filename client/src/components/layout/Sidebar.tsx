@@ -96,7 +96,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <motion.span
                     layoutId="activeNavPill"
                     transition={MOTION_SPRINGS.reticle}
-                    className="absolute inset-0 rounded-lg bg-[#121a2d] border border-slate-700/80 shadow-sm"
+                    className="absolute inset-0 rounded-lg bg-[#121a2d] border border-slate-700/80 shadow-sm pointer-events-none"
                   >
                     <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r bg-cyan-400" />
                   </motion.span>

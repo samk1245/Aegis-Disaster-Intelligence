@@ -76,7 +76,7 @@ export const ResourceDirectory: React.FC<ResourceDirectoryProps> = ({ resources,
                   <motion.span
                     layoutId={`resource-cat-${instanceId}`}
                     transition={MOTION_SPRINGS.reticle}
-                    className="absolute inset-0 rounded-lg bg-emerald-600 shadow-sm"
+                    className="absolute inset-0 rounded-lg bg-emerald-600 shadow-sm pointer-events-none"
                   />
                 )}
                 <span className="relative z-10">

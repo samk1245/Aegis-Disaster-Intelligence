@@ -88,8 +88,8 @@ export const IncidentCard = React.forwardRef<HTMLDivElement, IncidentCardProps>(
         <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-2.5 font-medium">
           <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0" />
           <span className="truncate">
-            {incident.location?.name || 'Unknown Sector'},{' '}
-            {incident.location?.country || 'International'}
+            {(incident.location?.name || 'Unknown Sector').replace(/,\s*$/, '')},{' '}
+            {(incident.location?.country || 'International').replace(/,\s*$/, '')}
           </span>
         </div>
 
