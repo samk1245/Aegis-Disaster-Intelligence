@@ -1,154 +1,321 @@
-import React from 'react';
-import { motion } from 'motion/react';
+import React, { useEffect } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
-  Compass,
-  AlertTriangle,
-  Radio,
-  Building2,
-  BrainCircuit,
   Activity,
-  ChevronRight,
+  AlertOctagon,
+  ArrowLeft,
+  BarChart3,
+  BrainCircuit,
+  Building2,
+  Globe2,
+  LayoutDashboard,
+  LifeBuoy,
+  Map as MapIcon,
+  MapPin,
+  Navigation,
+  Settings,
+  Waves,
+  X,
 } from 'lucide-react';
-import { MOTION_SPRINGS, MOTION_DURATIONS, MOTION_EASE } from '../../utils/motionTokens';
+import { DashboardModule, TheaterMode } from '../../types/disaster';
+import { AegisLogo } from '../common/AegisLogo';
+import { MOTION_DURATIONS, MOTION_EASE, MOTION_SPRINGS } from '../../utils/motionTokens';
 
-export type ActiveTab = 'operations' | 'incidents' | 'risk' | 'alerts' | 'resources' | 'ai_hub';
-
-interface SidebarProps {
-  activeTab: ActiveTab;
-  onTabChange: (tab: ActiveTab) => void;
-  activeDisastersCount: number;
-  criticalAlertsCount: number;
+export interface SidebarProps {
+  activeModule: DashboardModule;
+  onSelectModule: (mod: DashboardModule) => void;
+  collapsed: boolean;
+  mobileOpen: boolean;
+  onCloseMobile: () => void;
+  onReturnToLanding: () => void;
+  onOpenAiAssistant: () => void;
+  activeIncidentsCount: number;
+  pendingSosCount: number;
+  activeAlertsCount: number;
+  theater?: TheaterMode;
+  onTheaterChange?: (theater: TheaterMode) => void;
 }
 
+interface NavItem {
+  id: DashboardModule;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+  badge?: number;
+  badgeTone?: 'critical' | 'warning' | 'accent';
+}
+
+export const MODULE_TITLES: Record<DashboardModule, string> = {
+  overview: 'Overview',
+  live_map: 'Live Map',
+  risk: 'Risk Intelligence',
+  digital_twin: 'Digital Twin',
+  evacuation: 'Evacuation',
+  rescue: 'Rescue Operations',
+  sos: 'Citizen SOS',
+  damage: 'Damage Assessment',
+  analytics: 'Analytics',
+  settings: 'Settings',
+};
+
 export const Sidebar: React.FC<SidebarProps> = ({
-  activeTab,
-  onTabChange,
-  activeDisastersCount,
-  criticalAlertsCount,
+  activeModule,
+  onSelectModule,
+  collapsed,
+  mobileOpen,
+  onCloseMobile,
+  onReturnToLanding,
+  onOpenAiAssistant,
+  activeIncidentsCount,
+  pendingSosCount,
+  activeAlertsCount,
+  theater,
+  onTheaterChange,
 }) => {
-  const navItems: {
-    id: ActiveTab;
-    label: string;
-    icon: React.ReactNode;
-    badge?: number | string;
-    badgeColor?: string;
-  }[] = [
+  const navItems: NavItem[] = [
+    { id: 'overview', label: 'Overview', icon: LayoutDashboard },
     {
-      id: 'operations',
-      label: 'Tactical Overview',
-      icon: <Compass className="w-4 h-4 text-cyan-400" />,
-    },
-    {
-      id: 'incidents',
-      label: 'Incident Intelligence',
-      icon: <AlertTriangle className="w-4 h-4 text-amber-400" />,
-      badge: activeDisastersCount,
-      badgeColor: 'bg-rose-500/15 text-rose-400 border border-rose-500/30',
+      id: 'live_map',
+      label: 'Live Map',
+      icon: MapIcon,
+      badge: activeIncidentsCount,
+      badgeTone: 'accent',
     },
     {
       id: 'risk',
-      label: 'Risk & Hazard Matrix',
-      icon: <Activity className="w-4 h-4 text-purple-400" />,
+      label: 'Risk Intelligence',
+      icon: Activity,
+      badge: activeAlertsCount > 0 ? activeAlertsCount : undefined,
+      badgeTone: 'warning',
     },
+    { id: 'digital_twin', label: 'Digital Twin', icon: Waves },
+    { id: 'evacuation', label: 'Evacuation', icon: Navigation },
+    { id: 'rescue', label: 'Rescue Operations', icon: LifeBuoy },
     {
-      id: 'alerts',
-      label: 'Emergency Broadcasts',
-      icon: <Radio className="w-4 h-4 text-rose-400" />,
-      badge: criticalAlertsCount,
-      badgeColor: 'bg-rose-600 text-white border border-rose-400/30',
+      id: 'sos',
+      label: 'Citizen SOS',
+      icon: AlertOctagon,
+      badge: pendingSosCount > 0 ? pendingSosCount : undefined,
+      badgeTone: 'critical',
     },
-    {
-      id: 'resources',
-      label: 'Resource Locator',
-      icon: <Building2 className="w-4 h-4 text-emerald-400" />,
-    },
-    {
-      id: 'ai_hub',
-      label: 'AI Preparedness Hub',
-      icon: <BrainCircuit className="w-4 h-4 text-indigo-400" />,
-      badge: 'CORE',
-      badgeColor: 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30',
-    },
+    { id: 'damage', label: 'Damage Assessment', icon: Building2 },
+    { id: 'analytics', label: 'Analytics', icon: BarChart3 },
+    { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
-  return (
-    <aside className="w-full lg:w-64 bg-[#090e18] border-r border-slate-800/80 flex flex-col justify-between shrink-0">
-      <div className="p-3">
-        <div className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 px-3 py-2">
-          Command Modules
-        </div>
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCloseMobile();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen, onCloseMobile]);
 
-        <nav className="flex flex-col gap-1">
+  const handleSelect = (mod: DashboardModule) => {
+    onSelectModule(mod);
+    onCloseMobile();
+  };
+
+  const renderBadgeClass = (tone?: NavItem['badgeTone']) => {
+    if (tone === 'critical') return 'bg-rose-500/20 text-rose-300 border-rose-500/35';
+    if (tone === 'warning') return 'bg-amber-500/15 text-amber-300 border-amber-500/30';
+    return 'bg-[#5ED29C]/15 text-[#5ED29C] border-[#5ED29C]/30';
+  };
+
+  const renderNavList = (isCollapsed: boolean) => (
+    <div className="flex flex-col h-full justify-between">
+      <div className="p-3 space-y-4 overflow-y-auto">
+        {!isCollapsed && (
+          <div className="px-2.5 pt-1 flex items-center justify-between">
+            <span className="font-jakarta text-[10px] font-bold uppercase tracking-[0.18em] text-white/40">
+              Operations
+            </span>
+            <span className="font-mono text-[10px] text-[#5ED29C]">PRY-01</span>
+          </div>
+        )}
+
+        <nav aria-label="Command Modules" className="space-y-1">
           {navItems.map((item) => {
-            const isActive = activeTab === item.id;
+            const Icon = item.icon;
+            const isActive = activeModule === item.id;
+
             return (
-              <motion.button
+              <button
                 key={item.id}
-                onClick={() => onTabChange(item.id)}
-                whileTap={{ scale: 0.99 }}
-                className={`relative flex items-center justify-between w-full px-3 py-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                type="button"
+                onClick={() => handleSelect(item.id)}
+                title={isCollapsed ? item.label : undefined}
+                className={`relative w-full flex items-center ${
+                  isCollapsed ? 'justify-center px-2' : 'justify-between px-3'
+                } py-2.5 rounded-lg text-xs font-medium transition-colors cursor-pointer group ${
                   isActive
-                    ? 'text-white font-semibold'
-                    : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/35'
+                    ? 'text-[#F4F7F5] font-semibold'
+                    : 'text-white/60 hover:text-[#F4F7F5] hover:bg-white/[0.04]'
                 }`}
               >
                 {isActive && (
                   <motion.span
-                    layoutId="activeNavPill"
+                    layoutId={isCollapsed ? 'activeNavCollapsed' : 'activeNavExpanded'}
                     transition={MOTION_SPRINGS.reticle}
-                    className="absolute inset-0 rounded-lg bg-[#121a2d] border border-slate-700/80 shadow-sm pointer-events-none"
+                    className="absolute inset-0 rounded-lg bg-[#121C18] border border-white/12 pointer-events-none"
                   >
-                    <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r bg-cyan-400" />
+                    <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r bg-[#5ED29C]" />
                   </motion.span>
                 )}
-                <div className="relative z-10 flex items-center gap-3">
-                  <span className="p-1 rounded bg-[#0e1627] border border-slate-800">
-                    {item.icon}
-                  </span>
-                  <span>{item.label}</span>
-                </div>
 
-                <div className="relative z-10 flex items-center gap-1.5">
-                  {item.badge !== undefined && (
-                    <span
-                      className={`px-1.5 py-0.5 rounded text-[10px] font-mono font-bold tabular-nums ${
-                        item.badgeColor || 'bg-slate-800 text-slate-400'
-                      }`}
-                    >
-                      {item.badge}
-                    </span>
-                  )}
-                  {isActive && (
-                    <motion.span
-                      initial={{ opacity: 0, x: -4 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ duration: MOTION_DURATIONS.micro, ease: MOTION_EASE.tactical }}
-                    >
-                      <ChevronRight className="w-3.5 h-3.5 text-cyan-400" />
-                    </motion.span>
-                  )}
-                </div>
-              </motion.button>
+                <span className="relative z-10 flex items-center gap-2.5 min-w-0">
+                  <Icon
+                    className={`w-4 h-4 shrink-0 transition-colors ${
+                      isActive ? 'text-[#5ED29C]' : 'text-white/55 group-hover:text-[#80E8B5]'
+                    }`}
+                  />
+                  {!isCollapsed && <span className="truncate">{item.label}</span>}
+                </span>
+
+                {!isCollapsed && item.badge !== undefined && (
+                  <span
+                    className={`relative z-10 px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold border tabular-nums ${renderBadgeClass(
+                      item.badgeTone
+                    )}`}
+                  >
+                    {item.badge}
+                  </span>
+                )}
+              </button>
             );
           })}
         </nav>
       </div>
 
-      {/* Operations Center Status Footer */}
-      <div className="p-3 border-t border-slate-800/80 bg-[#070b13]/60">
-        <div className="p-2.5 rounded-lg bg-[#0d1424] border border-slate-800/80 text-[11px]">
-          <div className="flex items-center justify-between text-slate-400 mb-1 font-mono text-[10px]">
-            <span>HQ STATUS</span>
-            <span className="text-emerald-400 font-bold">NOMINAL</span>
-          </div>
-          <div className="text-slate-200 font-semibold truncate">
-            National EOC Cluster Alpha
-          </div>
-          <div className="text-[10px] text-slate-500 mt-1 font-mono tabular-nums">
-            IP: 10.244.18.92 • SECURE
-          </div>
-        </div>
+      {/* Bottom Utility Actions */}
+      <div className="p-3 border-t border-white/10 space-y-2 bg-[#070B0A]/60">
+        <button
+          type="button"
+          onClick={() => {
+            onOpenAiAssistant();
+            onCloseMobile();
+          }}
+          title={isCollapsed ? 'AI Decision Assistant' : undefined}
+          className={`w-full flex items-center ${
+            isCollapsed ? 'justify-center px-2' : 'justify-between px-3'
+          } py-2 rounded-lg bg-[#121C18] hover:bg-[#17241F] border border-[#5ED29C]/25 hover:border-[#5ED29C]/55 text-xs text-[#F4F7F5] transition-colors cursor-pointer`}
+        >
+          <span className="flex items-center gap-2.5">
+            <BrainCircuit className="w-4 h-4 text-[#5ED29C] shrink-0" />
+            {!isCollapsed && <span className="font-medium">AI Copilot</span>}
+          </span>
+          {!isCollapsed && (
+            <span className="font-mono text-[9px] text-[#5ED29C] uppercase tracking-wider">
+              ASSIST
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            onReturnToLanding();
+            onCloseMobile();
+          }}
+          title={isCollapsed ? 'Back to Landing Hero' : undefined}
+          className={`w-full flex items-center ${
+            isCollapsed ? 'justify-center px-2' : 'gap-2.5 px-3'
+          } py-2 rounded-lg text-xs text-white/55 hover:text-[#F4F7F5] hover:bg-white/[0.04] transition-colors cursor-pointer`}
+        >
+          <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+          {!isCollapsed && <span>Return to Hero</span>}
+        </button>
       </div>
-    </aside>
+    </div>
+  );
+
+  return (
+    <>
+      {/* Desktop Collapsible Sidebar */}
+      <aside
+        className={`hidden lg:flex lg:sticky lg:top-0 lg:h-screen flex-col shrink-0 bg-[#0A100E] border-r border-white/10 transition-[width] duration-200 ease-out ${
+          collapsed ? 'w-[68px]' : 'w-60'
+        }`}
+      >
+        <div
+          className={`h-14 border-b border-white/10 flex items-center ${
+            collapsed ? 'justify-center px-2' : 'px-4'
+          }`}
+        >
+          <AegisLogo
+            compact={collapsed}
+            subtitle={collapsed ? undefined : 'Emergency Operations'}
+            onClick={onReturnToLanding}
+          />
+        </div>
+        <div className="flex-1 min-h-0">{renderNavList(collapsed)}</div>
+      </aside>
+
+      {/* Mobile Slide-Over Sidebar Drawer */}
+      <AnimatePresence>
+        {mobileOpen && (
+          <div className="fixed inset-0 z-[1200] lg:hidden flex">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: MOTION_DURATIONS.fast, ease: MOTION_EASE.tactical }}
+              onClick={onCloseMobile}
+              className="fixed inset-0 bg-black/75 backdrop-blur-sm"
+            />
+            <motion.aside
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ duration: MOTION_DURATIONS.base, ease: MOTION_EASE.tactical }}
+              className="relative z-10 w-72 max-w-[85vw] h-full bg-[#0A100E] border-r border-white/15 flex flex-col shadow-2xl"
+            >
+              <div className="h-14 px-4 border-b border-white/10 flex items-center justify-between">
+                <AegisLogo subtitle="Emergency Operations" onClick={onReturnToLanding} />
+                <button
+                  type="button"
+                  onClick={onCloseMobile}
+                  aria-label="Close sidebar"
+                  className="p-2 rounded-lg bg-[#121C18] border border-white/10 text-white/70 hover:text-white cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              {theater && onTheaterChange && (
+                <div className="px-3 pt-3 md:hidden">
+                  <div className="grid grid-cols-2 gap-1 p-1 rounded-lg bg-[#070B0A] border border-white/10 text-[11px]">
+                    <button
+                      type="button"
+                      onClick={() => onTheaterChange('prayagraj')}
+                      className={`inline-flex items-center justify-center gap-1.5 py-1.5 rounded font-jakarta font-semibold transition-colors cursor-pointer ${
+                        theater === 'prayagraj'
+                          ? 'bg-[#121C18] text-[#5ED29C] border border-[#5ED29C]/30'
+                          : 'text-white/55 hover:text-white'
+                      }`}
+                    >
+                      <MapPin className="w-3 h-3" />
+                      <span>Prayagraj</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onTheaterChange('global')}
+                      className={`inline-flex items-center justify-center gap-1.5 py-1.5 rounded font-jakarta font-semibold transition-colors cursor-pointer ${
+                        theater === 'global'
+                          ? 'bg-[#121C18] text-[#5ED29C] border border-[#5ED29C]/30'
+                          : 'text-white/55 hover:text-white'
+                      }`}
+                    >
+                      <Globe2 className="w-3 h-3" />
+                      <span>Global Feed</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+              <div className="flex-1 min-h-0">{renderNavList(false)}</div>
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
+    </>
   );
 };

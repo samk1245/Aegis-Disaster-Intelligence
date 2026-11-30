@@ -3,47 +3,47 @@ import { DisasterType, SeverityLevel, IncidentStatus, ResourceCategory } from '.
 export function getSeverityColor(severity: SeverityLevel): string {
   switch (severity) {
     case 'critical':
-      return 'text-rose-500';
+      return 'text-rose-400';
     case 'high':
-      return 'text-amber-500';
+      return 'text-amber-400';
     case 'moderate':
-      return 'text-yellow-400';
+      return 'text-yellow-300';
     case 'low':
-      return 'text-emerald-400';
+      return 'text-[#5ED29C]';
     default:
-      return 'text-slate-400';
+      return 'text-white/60';
   }
 }
 
 export function getSeverityBadgeClass(severity: SeverityLevel): string {
   switch (severity) {
     case 'critical':
-      return 'bg-rose-500/10 text-rose-400 border border-rose-500/30';
+      return 'bg-rose-500/15 text-rose-300 border border-rose-500/35';
     case 'high':
-      return 'bg-amber-500/10 text-amber-400 border border-amber-500/30';
+      return 'bg-amber-500/15 text-amber-300 border border-amber-500/35';
     case 'moderate':
-      return 'bg-yellow-500/10 text-yellow-300 border border-yellow-500/30';
+      return 'bg-yellow-500/15 text-yellow-200 border border-yellow-500/30';
     case 'low':
-      return 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30';
+      return 'bg-[#5ED29C]/15 text-[#5ED29C] border border-[#5ED29C]/35';
     default:
-      return 'bg-slate-800 text-slate-400 border border-slate-700';
+      return 'bg-white/5 text-white/65 border border-white/10';
   }
 }
 
 export function getStatusBadgeClass(status: IncidentStatus): string {
   switch (status) {
     case 'evacuating':
-      return 'bg-rose-950/90 text-rose-300 border border-rose-600/60';
+      return 'bg-rose-950/70 text-rose-200 border border-rose-500/45';
     case 'active':
-      return 'bg-amber-950/80 text-amber-300 border border-amber-700/50';
+      return 'bg-amber-950/60 text-amber-200 border border-amber-500/40';
     case 'monitoring':
-      return 'bg-sky-950/80 text-sky-300 border border-sky-700/50';
+      return 'bg-[#121C18] text-[#80E8B5] border border-[#5ED29C]/35';
     case 'contained':
-      return 'bg-emerald-950/80 text-emerald-300 border border-emerald-700/50';
+      return 'bg-emerald-950/60 text-[#5ED29C] border border-[#5ED29C]/40';
     case 'resolved':
-      return 'bg-slate-900 text-slate-400 border border-slate-700';
+      return 'bg-white/5 text-white/60 border border-white/10';
     default:
-      return 'bg-slate-900 text-slate-400';
+      return 'bg-white/5 text-white/60 border border-white/10';
   }
 }
 
@@ -57,51 +57,51 @@ export function getDisasterMeta(type: DisasterType): {
     case 'cyclone':
       return {
         label: 'Tropical Cyclone',
-        colorHex: '#06b6d4',
-        badgeBg: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/30',
-        iconSymbol: '🌀'
+        colorHex: '#38bdf8',
+        badgeBg: 'bg-sky-500/10 text-sky-300 border-sky-500/30',
+        iconSymbol: '🌀',
       };
     case 'wildfire':
       return {
         label: 'Wildfire',
-        colorHex: '#f97316',
-        badgeBg: 'bg-orange-500/10 text-orange-400 border-orange-500/30',
-        iconSymbol: '🔥'
+        colorHex: '#f59e0b',
+        badgeBg: 'bg-amber-500/10 text-amber-300 border-amber-500/30',
+        iconSymbol: '🔥',
       };
     case 'flood':
       return {
-        label: 'Flash Flood',
-        colorHex: '#3b82f6',
-        badgeBg: 'bg-blue-500/10 text-blue-400 border-blue-500/30',
-        iconSymbol: '🌊'
+        label: 'Flood Hazard',
+        colorHex: '#5ED29C',
+        badgeBg: 'bg-[#5ED29C]/10 text-[#5ED29C] border-[#5ED29C]/30',
+        iconSymbol: '🌊',
       };
     case 'earthquake':
       return {
-        label: 'Earthquake',
+        label: 'Seismic Activity',
         colorHex: '#eab308',
-        badgeBg: 'bg-yellow-500/10 text-yellow-400 border-yellow-500/30',
-        iconSymbol: '⚡'
+        badgeBg: 'bg-yellow-500/10 text-yellow-300 border-yellow-500/30',
+        iconSymbol: '⚡',
       };
     case 'landslide':
       return {
         label: 'Landslide',
-        colorHex: '#a855f7',
-        badgeBg: 'bg-purple-500/10 text-purple-400 border-purple-500/30',
-        iconSymbol: '⛰️'
+        colorHex: '#a78bfa',
+        badgeBg: 'bg-violet-500/10 text-violet-300 border-violet-500/30',
+        iconSymbol: '⛰️',
       };
     case 'severe_weather':
       return {
         label: 'Severe Weather',
-        colorHex: '#38bdf8',
-        badgeBg: 'bg-sky-500/10 text-sky-400 border-sky-500/30',
-        iconSymbol: '❄️'
+        colorHex: '#67e8f9',
+        badgeBg: 'bg-cyan-500/10 text-cyan-300 border-cyan-500/30',
+        iconSymbol: '🌧️',
       };
     default:
       return {
-        label: 'Unknown Hazard',
+        label: 'Hazard Event',
         colorHex: '#94a3b8',
-        badgeBg: 'bg-slate-800 text-slate-400 border-slate-700',
-        iconSymbol: '⚠️'
+        badgeBg: 'bg-white/5 text-white/70 border-white/10',
+        iconSymbol: '⚠️',
       };
   }
 }
@@ -113,7 +113,7 @@ export function getResourceCategoryMeta(cat: ResourceCategory): { label: string;
     case 'shelter':
       return { label: 'Evacuation Shelter', icon: '🛡️' };
     case 'fire_station':
-      return { label: 'Fire & Rescue Depot', icon: '🚒' };
+      return { label: 'Rescue & Boat Depot', icon: '🚤' };
     case 'police':
       return { label: 'Civil Defense / Police', icon: '🚔' };
     case 'relief_center':
@@ -137,7 +137,7 @@ export function formatCompactNumber(num: number | undefined | null): string {
 export function formatTimeAgo(isoString: string): string {
   const diffMs = Date.now() - new Date(isoString).getTime();
   const diffMins = Math.floor(diffMs / 60000);
-  
+
   if (diffMins < 1) return 'Just now';
   if (diffMins < 60) return `${diffMins}m ago`;
   const diffHours = Math.floor(diffMins / 60);

@@ -42,23 +42,22 @@ export const IncidentCard = React.forwardRef<HTMLDivElement, IncidentCardProps>(
         onClick={() => onSelect(incident)}
         className={`p-3.5 rounded-xl border transition-colors duration-150 cursor-pointer text-left relative overflow-hidden group ${
           isSelected
-            ? 'bg-[#11192e] border-cyan-500/70 shadow-lg'
-            : 'bg-[#0b101c] border-slate-800/80 hover:border-slate-700 hover:bg-[#0e1526]'
+            ? 'bg-[#121C18] border-[#5ED29C]/55 shadow-lg'
+            : 'bg-[#0A100E] border-white/10 hover:border-white/20 hover:bg-[#0D1412]'
         }`}
       >
-        {/* Shared target selection rail */}
         {isSelected && (
           <motion.span
             layoutId={railLayoutId}
             transition={MOTION_SPRINGS.reticle}
-            className="absolute left-0 top-2.5 bottom-2.5 w-0.5 rounded-r bg-cyan-400"
+            className="absolute left-0 top-2.5 bottom-2.5 w-0.5 rounded-r bg-[#5ED29C]"
           />
         )}
 
         {/* Top row: Type, Severity, and Threat Score */}
         <div className="flex items-center justify-between gap-2 mb-2">
           <div
-            className="flex items-center gap-1.5 font-mono text-[11px] font-semibold"
+            className="flex items-center gap-1.5 font-mono text-[10px] font-semibold"
             style={{ color: meta.colorHex }}
           >
             <span>{meta.iconSymbol}</span>
@@ -66,6 +65,11 @@ export const IncidentCard = React.forwardRef<HTMLDivElement, IncidentCardProps>(
           </div>
 
           <div className="flex items-center gap-1.5 tabular-nums">
+            {incident.isDemoScenario && (
+              <span className="px-1.5 py-0.5 rounded text-[9px] font-mono bg-white/[0.06] text-amber-300 border border-white/10 uppercase">
+                Demo
+              </span>
+            )}
             <span
               className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${getSeverityBadgeClass(
                 incident.severity
@@ -73,20 +77,20 @@ export const IncidentCard = React.forwardRef<HTMLDivElement, IncidentCardProps>(
             >
               {incident.severity}
             </span>
-            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-bold bg-[#0d1424] border border-slate-700 text-cyan-300">
+            <span className="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-[#070B0A] border border-white/10 text-[#5ED29C]">
               {incident.threatScore}/100
             </span>
           </div>
         </div>
 
         {/* Title */}
-        <h4 className="text-sm font-bold text-white mb-1 group-hover:text-cyan-300 transition-colors leading-snug">
+        <h4 className="text-sm font-semibold text-[#F4F7F5] mb-1 group-hover:text-[#80E8B5] transition-colors leading-snug">
           {incident.title}
         </h4>
 
         {/* Location */}
-        <div className="flex items-center gap-1.5 text-xs text-slate-400 mb-2.5 font-medium">
-          <MapPin className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+        <div className="flex items-center gap-1.5 text-xs text-white/55 mb-2.5">
+          <MapPin className="w-3.5 h-3.5 text-[#5ED29C]/75 shrink-0" />
           <span className="truncate">
             {(incident.location?.name || 'Unknown Sector').replace(/,\s*$/, '')},{' '}
             {(incident.location?.country || 'International').replace(/,\s*$/, '')}
@@ -94,67 +98,65 @@ export const IncidentCard = React.forwardRef<HTMLDivElement, IncidentCardProps>(
         </div>
 
         {/* Key Telemetry Metrics */}
-        <div className="grid grid-cols-2 gap-2 p-2 rounded-lg bg-[#070c17] border border-slate-800/80 text-[10px] font-mono tabular-nums mb-2.5">
+        <div className="grid grid-cols-2 gap-2 p-2.5 rounded-lg bg-[#070B0A] border border-white/[0.08] text-[10px] font-mono tabular-nums mb-2.5">
           <div>
-            <span className="text-slate-500 block">POPULATION:</span>
-            <span className="text-slate-200 font-bold">
+            <span className="text-white/45 block">EXPOSED</span>
+            <span className="text-[#F4F7F5] font-semibold">
               {formatCompactNumber(impact.affectedPopulation)}
             </span>
           </div>
           <div>
-            <span className="text-slate-500 block">EVACUATED:</span>
-            <span className="text-amber-400 font-bold">
+            <span className="text-white/45 block">DISPLACED</span>
+            <span className="text-amber-300 font-semibold">
               {formatCompactNumber(impact.displacedCount)}
             </span>
           </div>
+          {telemetry.waterLevelMeters !== undefined && (
+            <div>
+              <span className="text-white/45 block">WATER LEVEL</span>
+              <span className="text-[#5ED29C] font-semibold">{telemetry.waterLevelMeters} m</span>
+            </div>
+          )}
           {telemetry.windSpeedKph !== undefined && (
             <div>
-              <span className="text-slate-500 block">WIND SPEED:</span>
-              <span className="text-cyan-400 font-bold">{telemetry.windSpeedKph} km/h</span>
+              <span className="text-white/45 block">WIND SPEED</span>
+              <span className="text-[#80E8B5] font-semibold">{telemetry.windSpeedKph} km/h</span>
             </div>
           )}
           {telemetry.magnitude !== undefined && (
             <div>
-              <span className="text-slate-500 block">MAGNITUDE:</span>
-              <span className="text-yellow-400 font-bold">{telemetry.magnitude} M</span>
-            </div>
-          )}
-          {telemetry.waterLevelMeters !== undefined && (
-            <div>
-              <span className="text-slate-500 block">WATER LEVEL:</span>
-              <span className="text-blue-400 font-bold">{telemetry.waterLevelMeters}m</span>
+              <span className="text-white/45 block">MAGNITUDE</span>
+              <span className="text-yellow-300 font-semibold">{telemetry.magnitude} M</span>
             </div>
           )}
           {telemetry.containmentPercentage !== undefined && (
             <div>
-              <span className="text-slate-500 block">CONTAINMENT:</span>
-              <span className="text-orange-400 font-bold">
+              <span className="text-white/45 block">CONTAINMENT</span>
+              <span className="text-amber-300 font-semibold">
                 {telemetry.containmentPercentage}%
               </span>
             </div>
           )}
         </div>
 
-        {/* AI Summary Snip */}
-        <p className="text-[11px] text-slate-300 mb-3 line-clamp-2 leading-relaxed">
+        <p className="text-[11px] text-white/65 mb-3 line-clamp-2 leading-relaxed">
           {incident.aiSummary}
         </p>
 
-        {/* Footer info & Action button */}
-        <div className="flex items-center justify-between pt-2 border-t border-slate-800/70 text-[10px] text-slate-500 font-mono tabular-nums">
+        <div className="flex items-center justify-between pt-2 border-t border-white/[0.08] text-[10px] text-white/45 font-mono tabular-nums">
           <span>Updated {formatTimeAgo(incident.updatedAt)}</span>
 
-          <motion.button
-            whileTap={{ scale: 0.96 }}
+          <button
+            type="button"
             onClick={(e) => {
               e.stopPropagation();
               onOpenModal(incident);
             }}
-            className="px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white font-medium flex items-center gap-1 transition-colors cursor-pointer"
+            className="px-2.5 py-1 rounded-md bg-[#121C18] hover:bg-[#5ED29C] text-[#F4F7F5] hover:text-[#070B0A] border border-white/10 hover:border-[#5ED29C] font-jakarta font-semibold flex items-center gap-1 transition-colors cursor-pointer"
           >
-            <Eye className="w-3 h-3 text-cyan-400" />
+            <Eye className="w-3 h-3" />
             <span>Briefing</span>
-          </motion.button>
+          </button>
         </div>
       </motion.div>
     );

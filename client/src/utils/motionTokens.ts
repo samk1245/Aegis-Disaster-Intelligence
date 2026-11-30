@@ -1,43 +1,40 @@
 import type { Transition, Variants } from 'motion/react';
 
 /**
- * AGEIS Tactical Command Center Motion System (motion/react)
+ * AEGIS Motion System (motion/react)
  * - Strictly compositor-only properties (transform, opacity) for zero-paint jank.
- * - Expo-out deceleration for crisp instrumentation settle without SaaS bounce.
- * - Snappy exits (~90-140ms) so emergency operators are never gated by UI lag.
+ * - Expo-out deceleration for crisp tactical settle.
+ * - Snappy exits (~90-140ms) so operators are never gated by UI lag.
  */
 export const MOTION_DURATIONS = {
   micro: 0.12,
   fast: 0.16,
-  base: 0.22,
+  base: 0.24,
+  reveal: 0.55,
   meter: 0.42,
   exitFast: 0.09,
   exitBase: 0.13,
 } as const;
 
 export const MOTION_EASE = {
-  /** Authoritative expo deceleration — quick initial lock, steady settle */
   tactical: [0.19, 1, 0.22, 1] as const,
-  /** Clean linear-out exit so departing views get out of the way immediately */
+  editorial: [0.22, 1, 0.36, 1] as const,
   exit: [0.32, 0, 0.67, 0] as const,
 } as const;
 
 export const MOTION_SPRINGS: Record<'reticle' | 'panel' | 'toggle', Transition> = {
-  /** Shared layoutId rail/pill lock-on */
   reticle: {
     type: 'spring',
     stiffness: 540,
     damping: 40,
     mass: 0.65,
   },
-  /** Modal & focused briefing panel emergence */
   panel: {
     type: 'spring',
     stiffness: 460,
     damping: 36,
     mass: 0.78,
   },
-  /** Tactile hardware-style switch thumb */
   toggle: {
     type: 'spring',
     stiffness: 600,
@@ -46,9 +43,8 @@ export const MOTION_SPRINGS: Record<'reticle' | 'panel' | 'toggle', Transition> 
   },
 };
 
-/** Instantaneous command module tab cross-dissolve */
 export const viewTransitionVariants: Variants = {
-  initial: { opacity: 0, y: 4 },
+  initial: { opacity: 0, y: 6 },
   animate: {
     opacity: 1,
     y: 0,
@@ -67,20 +63,18 @@ export const viewTransitionVariants: Variants = {
   },
 };
 
-/** Restrained container stagger for short tactical card grids */
 export const tacticalGridVariants: Variants = {
   initial: {},
   animate: {
     transition: {
-      staggerChildren: 0.03,
-      delayChildren: 0.01,
+      staggerChildren: 0.04,
+      delayChildren: 0.02,
     },
   },
 };
 
-/** Clean instrumentation card arrival — no overshoot, no scale squash */
 export const tacticalItemVariants: Variants = {
-  initial: { opacity: 0, y: 6 },
+  initial: { opacity: 0, y: 8 },
   animate: {
     opacity: 1,
     y: 0,
@@ -98,7 +92,6 @@ export const tacticalItemVariants: Variants = {
   },
 };
 
-/** Telemetry stream row arrival */
 export const feedRowVariants: Variants = {
   initial: { opacity: 0, x: -5 },
   animate: {
@@ -119,7 +112,6 @@ export const feedRowVariants: Variants = {
   },
 };
 
-/** Top emergency bulletin / alert strip entrance */
 export const alertBannerVariants: Variants = {
   initial: { opacity: 0, y: -5 },
   animate: {
@@ -140,7 +132,6 @@ export const alertBannerVariants: Variants = {
   },
 };
 
-/** Compact HUD readout swap (map target lock, telemetry probe, etc.) */
 export const hudSwapVariants: Variants = {
   initial: { opacity: 0, y: 3 },
   animate: {

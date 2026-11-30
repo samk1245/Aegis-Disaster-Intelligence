@@ -8,32 +8,42 @@ export default {
   theme: {
     extend: {
       colors: {
+        aegis: {
+          bg: '#070B0A',
+          surface: '#0D1412',
+          surface2: '#121C18',
+          accent: '#5ED29C',
+          accentHover: '#80E8B5',
+          text: '#F4F7F5',
+        },
         command: {
-          950: '#06090e',
-          900: '#0b0f19',
-          850: '#101623',
-          800: '#151d2f',
-          750: '#1b253b',
-          700: '#23304a',
-          600: '#334155',
-          500: '#64748b',
-          400: '#94a3b8',
-          300: '#cbd5e1',
-          200: '#e2e8f0',
-          100: '#f1f5f9',
-          50: '#f8fafc',
+          950: '#070B0A',
+          900: '#0D1412',
+          850: '#121C18',
+          800: '#16231E',
+          750: '#1C2C26',
+          700: '#253830',
+          600: '#374E44',
+          500: '#647970',
+          400: '#94A69E',
+          300: '#C4D1CB',
+          200: '#E1EAE6',
+          100: '#F4F7F5',
+          50: '#FAFDFB',
         },
         hazard: {
-          critical: '#ef4444',
-          high: '#f97316',
+          critical: '#e14d58',
+          high: '#f59e0b',
           moderate: '#eab308',
-          low: '#10b981',
-          info: '#06b6d4',
+          low: '#5ED29C',
+          info: '#38bdf8',
         }
       },
       fontFamily: {
-        mono: ['JetBrains Mono', 'Menlo', 'Consolas', 'monospace'],
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+        jakarta: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+        serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+        mono: ['"JetBrains Mono"', 'Menlo', 'Consolas', 'monospace'],
       },
       animation: {
         'pulse-fast': 'pulse 1.2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
@@ -48,4 +58,4 @@ export default {
     },
   },
   plugins: [],
-}
+};

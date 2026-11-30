@@ -1,83 +1,184 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { MotionConfig, AnimatePresence, motion } from 'motion/react';
-import { Header } from './components/layout/Header';
-import { Sidebar, ActiveTab } from './components/layout/Sidebar';
-import { StatusBar } from './components/layout/StatusBar';
-import { ThreatLevelBanner } from './components/dashboard/ThreatLevelBanner';
-import { TelemetryFeedStrip } from './components/dashboard/TelemetryFeedStrip';
-import { StatCards } from './components/dashboard/StatCards';
-import { AnalyticsCharts } from './components/dashboard/AnalyticsCharts';
-import { DisasterMap } from './components/map/DisasterMap';
-import { IncidentFeed } from './components/incidents/IncidentFeed';
-import { IncidentDetailModal } from './components/incidents/IncidentDetailModal';
-import { EmergencyAlertBanner } from './components/alerts/EmergencyAlertBanner';
-import { RiskMatrixView } from './components/risk/RiskMatrixView';
-import { ResourceDirectory } from './components/resources/ResourceDirectory';
-import { AiIntelligencePreview } from './components/ai/AiIntelligencePreview';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
+import { CheckCircle2 } from 'lucide-react';
 import {
-  fetchCommandCenterData,
-  syncLiveTelemetry,
-  createEmergencyBroadcast,
-} from './services/api';
+  ActivityFeedItem,
+  AegisSettings,
+  CitizenSosReport,
+  DamageRecord,
+  DashboardModule,
+  DashboardStats,
+  DisasterIncident,
+  DisasterType,
+  EmergencyAlert,
+  EmergencyResource,
+  RegionalRiskMetric,
+  RescueTeam,
+  TelemetryStatusPayload,
+  TheaterMode,
+} from './types/disaster';
 import {
-  viewTransitionVariants,
-  toastVariants,
-  tacticalGridVariants,
-  tacticalItemVariants,
-} from './utils/motionTokens';
-
-import {
-  MOCK_INCIDENTS,
-  MOCK_RESOURCES,
   MOCK_ALERTS,
+  MOCK_INCIDENTS,
   MOCK_REGIONAL_RISKS,
+  MOCK_RESOURCES,
   MOCK_STATS,
 } from './data/mockData';
 import {
-  DisasterIncident,
-  EmergencyResource,
-  EmergencyAlert,
-  RegionalRiskMetric,
-  DashboardStats,
-  TelemetryStatusPayload,
-} from './types/disaster';
-import { CheckCircle2 } from 'lucide-react';
+  DEFAULT_AEGIS_SETTINGS,
+  PRAYAGRAJ_BLOCKED_ROADS,
+  PRAYAGRAJ_DAMAGE_RECORDS,
+  PRAYAGRAJ_DEMO_ALERTS,
+  PRAYAGRAJ_DEMO_INCIDENTS,
+  PRAYAGRAJ_DEMO_RESOURCES,
+  PRAYAGRAJ_DEMO_RISKS,
+  PRAYAGRAJ_DEMO_SOS_REPORTS,
+  PRAYAGRAJ_EVACUATION_ROUTES,
+  PRAYAGRAJ_FLOOD_ZONES,
+  PRAYAGRAJ_INITIAL_ACTIVITY,
+  PRAYAGRAJ_RESCUE_TEAMS,
+  PRAYAGRAJ_WATER_GAUGES,
+} from './data/prayagrajData';
+import {
+  createCitizenReport,
+  createEmergencyBroadcast,
+  dismissEmergencyAlert,
+  fetchCommandCenterData,
+  syncLiveTelemetry,
+  updateCitizenReportStatus,
+} from './services/api';
+import { LandingPage } from './components/landing/LandingPage';
+import { Sidebar } from './components/layout/Sidebar';
+import { Header } from './components/layout/Header';
+import { StatusBar } from './components/layout/StatusBar';
+import { OverviewModule } from './components/dashboard/OverviewModule';
+import { LiveMapModule } from './components/map/LiveMapModule';
+import { RiskMatrixView } from './components/risk/RiskMatrixView';
+import { DigitalTwinModule } from './components/modules/DigitalTwinModule';
+import { EvacuationModule } from './components/modules/EvacuationModule';
+import { RescueOperationsModule } from './components/modules/RescueOperationsModule';
+import { CitizenSosModule } from './components/modules/CitizenSosModule';
+import { DamageAssessmentModule } from './components/modules/DamageAssessmentModule';
+import { AnalyticsModule } from './components/modules/AnalyticsModule';
+import { SettingsModule } from './components/modules/SettingsModule';
+import { IncidentDetailModal } from './components/incidents/IncidentDetailModal';
+import { AiIntelligencePreview } from './components/ai/AiIntelligencePreview';
+import { SkeletonBlock } from './components/common/SkeletonBlock';
+import { toastVariants, viewTransitionVariants } from './utils/motionTokens';
+
+const SETTINGS_STORAGE_KEY = 'aegis-settings-v1';
+
+const VALID_MODULES: DashboardModule[] = [
+  'overview',
+  'live_map',
+  'risk',
+  'digital_twin',
+  'evacuation',
+  'rescue',
+  'sos',
+  'damage',
+  'analytics',
+  'settings',
+];
+
+function parseHashRoute(): { view: 'landing' | 'dashboard'; module: DashboardModule } {
+  if (typeof window === 'undefined') return { view: 'landing', module: 'overview' };
+  const raw = window.location.hash.replace(/^#\/?/, '');
+  if (raw.startsWith('dashboard')) {
+    const seg = raw.split('/')[1] as DashboardModule | undefined;
+    const mod = seg && VALID_MODULES.includes(seg) ? seg : 'overview';
+    return { view: 'dashboard', module: mod };
+  }
+  return { view: 'landing', module: 'overview' };
+}
+
+function loadSettings(): AegisSettings {
+  try {
+    const raw = localStorage.getItem(SETTINGS_STORAGE_KEY);
+    if (!raw) return DEFAULT_AEGIS_SETTINGS;
+    return { ...DEFAULT_AEGIS_SETTINGS, ...JSON.parse(raw) };
+  } catch {
+    return DEFAULT_AEGIS_SETTINGS;
+  }
+}
 
 export const App: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<ActiveTab>('operations');
-  const [incidents, setIncidents] = useState<DisasterIncident[]>(MOCK_INCIDENTS);
-  const [resources, setResources] = useState<EmergencyResource[]>(MOCK_RESOURCES);
-  const [alerts, setAlerts] = useState<EmergencyAlert[]>(MOCK_ALERTS);
-  const [risks, setRisks] = useState<RegionalRiskMetric[]>(MOCK_REGIONAL_RISKS);
-  const [stats, setStats] = useState<DashboardStats>(MOCK_STATS);
-  const [telemetryStatus, setTelemetryStatus] = useState<TelemetryStatusPayload | undefined>(undefined);
-  const [apiSource, setApiSource] = useState<string>('Connecting to API...');
+  const initialRoute = useMemo(() => parseHashRoute(), []);
+  const [settings, setSettings] = useState<AegisSettings>(() => loadSettings());
 
-  // Selected incident for map focus
-  const [selectedIncident, setSelectedIncident] = useState<DisasterIncident | null>(
-    MOCK_INCIDENTS[0]
+  const [viewMode, setViewMode] = useState<'landing' | 'dashboard'>(initialRoute.view);
+  const [activeModule, setActiveModule] = useState<DashboardModule>(initialRoute.module);
+  const [theater, setTheater] = useState<TheaterMode>(settings.defaultTheater);
+
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [aiModalOpen, setAiModalOpen] = useState(false);
+
+  // Global Backend API State (preserved from existing implementation)
+  const [globalIncidents, setGlobalIncidents] = useState<DisasterIncident[]>(MOCK_INCIDENTS);
+  const [globalResources, setGlobalResources] = useState<EmergencyResource[]>(MOCK_RESOURCES);
+  const [globalAlerts, setGlobalAlerts] = useState<EmergencyAlert[]>(MOCK_ALERTS);
+  const [globalRisks, setGlobalRisks] = useState<RegionalRiskMetric[]>(MOCK_REGIONAL_RISKS);
+  const [globalStats, setGlobalStats] = useState<DashboardStats>(MOCK_STATS);
+  const [telemetryStatus, setTelemetryStatus] = useState<TelemetryStatusPayload | undefined>(
+    undefined
   );
-  // Modal for detailed tactical briefing
+  const [apiSource, setApiSource] = useState<string>('Connecting to API...');
+  const [isInitialLoading, setIsInitialLoading] = useState(true);
+
+  // Prayagraj Operational State
+  const [prayagrajAlerts, setPrayagrajAlerts] = useState<EmergencyAlert[]>(PRAYAGRAJ_DEMO_ALERTS);
+  const [rescueTeams, setRescueTeams] = useState<RescueTeam[]>(PRAYAGRAJ_RESCUE_TEAMS);
+  const [sosReports, setSosReports] = useState<CitizenSosReport[]>(PRAYAGRAJ_DEMO_SOS_REPORTS);
+  const [damageRecords, setDamageRecords] = useState<DamageRecord[]>(PRAYAGRAJ_DAMAGE_RECORDS);
+  const [activityFeed, setActivityFeed] = useState<ActivityFeedItem[]>(PRAYAGRAJ_INITIAL_ACTIVITY);
+
+  const [selectedIncident, setSelectedIncident] = useState<DisasterIncident | null>(
+    PRAYAGRAJ_DEMO_INCIDENTS[0]
+  );
   const [modalIncident, setModalIncident] = useState<DisasterIncident | null>(null);
 
-  // Map layer toggle states
-  const [showRadiusZones, setShowRadiusZones] = useState<boolean>(true);
-  const [showResources, setShowResources] = useState<boolean>(true);
-
-  // Sync simulation state
-  const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
-  const [isLiveSyncing, setIsLiveSyncing] = useState<boolean>(false);
-  const [syncToast, setSyncToast] = useState<string | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isLiveSyncing, setIsLiveSyncing] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const showToastMessage = useCallback((message: string) => {
+  const isLiveBackend =
+    apiSource !== 'Offline Demo Mode' &&
+    apiSource !== 'Offline Mock Mode' &&
+    apiSource !== 'Connecting to API...';
+
+  const showToast = useCallback((message: string) => {
     if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    setSyncToast(message);
+    setToastMessage(message);
     toastTimerRef.current = setTimeout(() => {
-      setSyncToast(null);
+      setToastMessage(null);
       toastTimerRef.current = null;
     }, 3800);
   }, []);
+
+  const appendActivity = useCallback(
+    (
+      message: string,
+      sector: string,
+      category: ActivityFeedItem['category'] = 'telemetry',
+      origin: ActivityFeedItem['origin'] = 'demo-scenario'
+    ) => {
+      const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      setActivityFeed((prev) => [
+        {
+          id: `ACT-${Date.now()}`,
+          timestamp: now,
+          category,
+          message,
+          sector,
+          origin,
+        },
+        ...prev.slice(0, 24),
+      ]);
+    },
+    []
+  );
 
   useEffect(() => {
     return () => {
@@ -85,379 +186,566 @@ export const App: React.FC = () => {
     };
   }, []);
 
-  const syncWithBackend = useCallback(async (showToast: boolean, forceExternalSync = false) => {
-    setIsRefreshing(true);
-    if (forceExternalSync) setIsLiveSyncing(true);
-    try {
-      let syncNote = '';
-      if (forceExternalSync) {
-        try {
-          const syncReport = await syncLiveTelemetry(true);
-          const onlineCount = Object.values(syncReport.providers).filter(
-            (p) => p.status === 'online' || p.status === 'cached'
-          ).length;
-          syncNote =
-            onlineCount > 0
-              ? ` Pulled live feeds (${syncReport.totalDisastersUpserted} incidents, ${syncReport.totalAlertsUpserted} alerts).`
-              : ' Upstream feeds unreachable — retaining resilient cache.';
-        } catch {
-          // Continue to standard command data sync
-        }
-      }
+  // Sync Hash Navigation
+  useEffect(() => {
+    const onHashChange = () => {
+      const parsed = parseHashRoute();
+      setViewMode(parsed.view);
+      setActiveModule(parsed.module);
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
-      const payload = await fetchCommandCenterData();
-      if (payload.incidents.length > 0) {
-        setIncidents(payload.incidents);
-        setSelectedIncident((prev) =>
-          prev
-            ? payload.incidents.find((i) => i.id === prev.id || i.title === prev.title) ||
-              payload.incidents[0]
-            : payload.incidents[0]
-        );
+  const navigateToDashboard = useCallback((mod: DashboardModule = 'overview') => {
+    setViewMode('dashboard');
+    setActiveModule(mod);
+    window.location.hash = `#/dashboard/${mod}`;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const navigateToLanding = useCallback(() => {
+    setViewMode('landing');
+    window.location.hash = '#/';
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
+  const handleSelectModule = useCallback((mod: DashboardModule) => {
+    setActiveModule(mod);
+    window.location.hash = `#/dashboard/${mod}`;
+  }, []);
+
+  // Backend Synchronization
+  const syncWithBackend = useCallback(
+    async (notifyUser: boolean, forceExternalSync = false) => {
+      setIsRefreshing(true);
+      if (forceExternalSync) setIsLiveSyncing(true);
+      try {
+        let syncNote = '';
+        if (forceExternalSync) {
+          try {
+            const syncReport = await syncLiveTelemetry(true);
+            const onlineCount = Object.values(syncReport.providers).filter(
+              (p) => p.status === 'online' || p.status === 'cached'
+            ).length;
+            syncNote =
+              onlineCount > 0
+                ? ` Pulled live feeds (${syncReport.totalDisastersUpserted} incidents, ${syncReport.totalAlertsUpserted} alerts).`
+                : ' Upstream feeds unreachable — retaining resilient cache.';
+          } catch {
+            // Continue to command data fetch
+          }
+        }
+
+        const payload = await fetchCommandCenterData();
+        if (payload.incidents.length > 0) setGlobalIncidents(payload.incidents);
+        if (payload.resources.length > 0) setGlobalResources(payload.resources);
+        if (payload.alerts.length > 0) setGlobalAlerts(payload.alerts);
+        if (payload.risks.length > 0) setGlobalRisks(payload.risks);
+        if (payload.stats) setGlobalStats(payload.stats);
+        if (payload.reports.length > 0) {
+          setSosReports((prev) => {
+            const existingDemo = prev.filter((r) => r.isDemoScenario);
+            const apiIds = new Set(payload.reports.map((r) => r.id));
+            return [...payload.reports, ...existingDemo.filter((d) => !apiIds.has(d.id))];
+          });
+        }
+        setTelemetryStatus(payload.telemetry);
+        setApiSource(`API LIVE (${payload.dbEngine})`);
+
+        if (notifyUser) {
+          showToast(`Synchronized with AEGIS Backend (${payload.dbEngine}).${syncNote}`);
+          appendActivity(
+            `Synchronized backend telemetry (${payload.dbEngine}).`,
+            'System Mesh',
+            'telemetry',
+            'live-api'
+          );
+        }
+      } catch {
+        setApiSource('Offline Demo Mode');
+        setTelemetryStatus(undefined);
+        setGlobalStats((prev) => ({
+          ...prev,
+          lastSync: new Date().toISOString(),
+        }));
+        if (notifyUser) {
+          showToast('Backend API offline — displaying local Prayagraj & mock datasets.');
+        }
+      } finally {
+        setIsRefreshing(false);
+        setIsLiveSyncing(false);
+        setIsInitialLoading(false);
       }
-      if (payload.resources.length > 0) setResources(payload.resources);
-      if (payload.alerts.length > 0) setAlerts(payload.alerts);
-      if (payload.risks.length > 0) setRisks(payload.risks);
-      if (payload.stats) setStats(payload.stats);
-      setTelemetryStatus(payload.telemetry);
-      setApiSource(`API LIVE (${payload.dbEngine})`);
-      if (showToast) {
-        showToastMessage(`Synchronized with AGEIS Backend (${payload.dbEngine}).${syncNote}`);
-      }
-    } catch {
-      setApiSource('Offline Mock Mode');
-      setTelemetryStatus(undefined);
-      setStats((prev) => ({
-        ...prev,
-        lastSync: new Date().toISOString(),
-      }));
-      if (showToast) {
-        showToastMessage('Backend offline — displaying local resilient mock telemetry.');
-      }
-    } finally {
-      setIsRefreshing(false);
-      setIsLiveSyncing(false);
-    }
-  }, [showToastMessage]);
+    },
+    [showToast, appendActivity]
+  );
 
   useEffect(() => {
     syncWithBackend(false);
   }, [syncWithBackend]);
 
-  const handleRefresh = () => {
-    syncWithBackend(true, false);
-  };
+  // Auto-refresh interval from user settings
+  useEffect(() => {
+    if (!settings.autoRefreshSeconds || viewMode !== 'dashboard') return;
+    const timer = setInterval(() => {
+      syncWithBackend(false);
+    }, settings.autoRefreshSeconds * 1000);
+    return () => clearInterval(timer);
+  }, [settings.autoRefreshSeconds, viewMode, syncWithBackend]);
 
-  const handleForceLiveSync = () => {
-    syncWithBackend(true, true);
-  };
+  // Active Theater Merged View
+  const activeIncidents = useMemo(() => {
+    if (theater === 'prayagraj') {
+      const indiaLive = globalIncidents.filter(
+        (i) => i.location?.country?.toLowerCase() === 'india' && !i.isDemoScenario
+      );
+      return [...PRAYAGRAJ_DEMO_INCIDENTS, ...indiaLive];
+    }
+    return globalIncidents;
+  }, [theater, globalIncidents]);
 
-  const handleDispatchBroadcast = async (incident: DisasterIncident) => {
-    const newAlertPayload = {
-      headline: `URGENT EOC DISPATCH: ${incident.title}`,
-      severity: (incident.severity === 'critical' ? 'critical' : 'warning') as EmergencyAlert['severity'],
-      targetArea: `${incident.location.name}, ${incident.location.country}`,
-      disasterType: incident.type,
-      instructions:
-        (incident.recommendations || []).length > 0
-          ? incident.recommendations.slice(0, 3)
-          : ['Follow local civil defense directives and proceed to nearest safe shelter.'],
-      issuedBy: 'AGEIS Tactical EOC Command',
-    };
+  const activeResources = useMemo(
+    () => (theater === 'prayagraj' ? PRAYAGRAJ_DEMO_RESOURCES : globalResources),
+    [theater, globalResources]
+  );
+
+  const activeAlerts = useMemo(() => {
+    if (theater === 'prayagraj') {
+      const seenIds = new Set(prayagrajAlerts.map((a) => a.id));
+      const extraGlobal = globalAlerts.find((a) => a.active !== false && !seenIds.has(a.id));
+      return extraGlobal ? [...prayagrajAlerts, extraGlobal] : prayagrajAlerts;
+    }
+    return globalAlerts;
+  }, [theater, prayagrajAlerts, globalAlerts]);
+
+  const activeRisks = useMemo(
+    () => (theater === 'prayagraj' ? [...PRAYAGRAJ_DEMO_RISKS, ...globalRisks] : globalRisks),
+    [theater, globalRisks]
+  );
+
+  const activeStats = useMemo<DashboardStats>(() => {
+    if (theater === 'prayagraj') {
+      return {
+        activeDisasters: activeIncidents.length,
+        criticalZones: activeIncidents.filter((i) => i.severity === 'critical').length,
+        atRiskPopulation: activeIncidents.reduce(
+          (sum, i) => sum + (i.impact?.affectedPopulation || 0),
+          0
+        ),
+        evacuatedCount: activeIncidents.reduce(
+          (sum, i) => sum + (i.impact?.displacedCount || 0),
+          0
+        ),
+        sheltersOpen: activeResources.filter((r) => r.status !== 'full').length,
+        emergencyUnitsDeployed: rescueTeams.reduce((sum, t) => sum + t.personnelCount, 0),
+        systemReadinessPercent: 94.6,
+        lastSync: globalStats.lastSync,
+      };
+    }
+    return globalStats;
+  }, [theater, activeIncidents, activeResources, rescueTeams, globalStats]);
+
+  // Keep selectedIncident aligned when theater swaps
+  useEffect(() => {
+    if (activeIncidents.length === 0) return;
+    setSelectedIncident((prev) =>
+      prev && activeIncidents.some((i) => i.id === prev.id) ? prev : activeIncidents[0]
+    );
+  }, [theater, activeIncidents]);
+
+  const handleDispatchBroadcast = async (
+    payload:
+      | DisasterIncident
+      | {
+          headline: string;
+          severity: EmergencyAlert['severity'];
+          targetArea: string;
+          disasterType: DisasterType;
+          instructions: string[];
+          issuedBy: string;
+        }
+  ) => {
+    const alertPayload =
+      'id' in payload
+        ? {
+            headline: `URGENT EOC DISPATCH: ${payload.title}`,
+            severity: (payload.severity === 'critical'
+              ? 'critical'
+              : 'warning') as EmergencyAlert['severity'],
+            targetArea: `${payload.location.name}, ${payload.location.country}`,
+            disasterType: payload.type,
+            instructions:
+              (payload.recommendations || []).length > 0
+                ? payload.recommendations.slice(0, 3)
+                : ['Follow local civil defense directives and proceed to nearest safe shelter.'],
+            issuedBy: settings.commandUnit,
+          }
+        : payload;
 
     try {
-      const created = await createEmergencyBroadcast(newAlertPayload);
-      setAlerts((prev) => [created, ...prev]);
-      showToastMessage(`Civilian emergency broadcast transmitted for ${incident.location.name}.`);
+      const created = await createEmergencyBroadcast(alertPayload);
+      setGlobalAlerts((prev) => [created, ...prev]);
+      setPrayagrajAlerts((prev) => [created, ...prev]);
+      showToast(`Emergency broadcast transmitted for ${alertPayload.targetArea}.`);
+      appendActivity(`Broadcast issued: ${alertPayload.headline}`, alertPayload.targetArea, 'alert', 'live-api');
     } catch {
       const localAlert: EmergencyAlert = {
         id: `LOCAL-ALT-${Date.now()}`,
-        ...newAlertPayload,
+        ...alertPayload,
         broadcastTime: new Date().toISOString(),
         expiresAt: new Date(Date.now() + 12 * 3600 * 1000).toISOString(),
         active: true,
+        isDemoScenario: true,
       };
-      setAlerts((prev) => [localAlert, ...prev]);
-      showToastMessage(`Local tactical broadcast queued for ${incident.location.name} (offline queue).`);
+      setPrayagrajAlerts((prev) => [localAlert, ...prev]);
+      setGlobalAlerts((prev) => [localAlert, ...prev]);
+      showToast(`Local broadcast queued for ${alertPayload.targetArea} (offline queue).`);
+      appendActivity(`Local broadcast queued: ${alertPayload.headline}`, alertPayload.targetArea, 'alert', 'demo-scenario');
     }
   };
 
-  const activeAlerts = alerts.filter((a) => a.active !== false);
-  const topCriticalIncident = incidents.find((inc) => inc.severity === 'critical') || incidents[0];
+  const handleDismissAlert = async (id: string) => {
+    const target = [...prayagrajAlerts, ...globalAlerts].find((a) => a.id === id);
+    setPrayagrajAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, active: false } : a)));
+    setGlobalAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, active: false } : a)));
+    if (target && !target.isDemoScenario && !id.startsWith('LOCAL-ALT-')) {
+      try {
+        await dismissEmergencyAlert(id);
+      } catch {
+        // Local state already dismissed cleanly
+      }
+    }
+    showToast('Alert bulletin dismissed.');
+  };
+
+  const handleUpdateRescueTeam = (
+    teamId: string,
+    status: RescueTeam['status'],
+    assignedSector: string
+  ) => {
+    setRescueTeams((prev) =>
+      prev.map((t) =>
+        t.id === teamId ? { ...t, status, assignedSector, lastCheckIn: 'Just now' } : t
+      )
+    );
+    const team = rescueTeams.find((t) => t.id === teamId);
+    showToast(`Updated ${team?.callsign || teamId} -> ${status.toUpperCase()} (${assignedSector}).`);
+    appendActivity(
+      `${team?.callsign || teamId} reassigned to ${assignedSector} [${status.replace('_', ' ')}].`,
+      assignedSector,
+      'rescue',
+      'demo-scenario'
+    );
+  };
+
+  const handleCreateSos = async (payload: {
+    title: string;
+    incidentType: DisasterType | 'other';
+    description: string;
+    location: {
+      name: string;
+      address?: string;
+      coordinates: [number, number];
+    };
+    urgency: CitizenSosReport['urgency'];
+    reporterName?: string;
+    reporterContact?: string;
+  }) => {
+    try {
+      const created = await createCitizenReport(payload);
+      setSosReports((prev) => [created, ...prev]);
+      showToast(`Citizen SOS submitted to /api/reports (${created.location.name}).`);
+      appendActivity(`New SOS logged: ${created.title}`, created.location.name, 'sos', 'live-api');
+    } catch {
+      const localSos: CitizenSosReport = {
+        id: `LOCAL-SOS-${Date.now()}`,
+        ...payload,
+        status: 'unverified',
+        reportedAt: new Date().toISOString(),
+        isDemoScenario: true,
+      };
+      setSosReports((prev) => [localSos, ...prev]);
+      showToast(`Citizen SOS queued locally for ${payload.location.name}.`);
+      appendActivity(`Local SOS queued: ${payload.title}`, payload.location.name, 'sos', 'demo-scenario');
+    }
+  };
+
+  const handleUpdateSosStatus = async (id: string, status: CitizenSosReport['status']) => {
+    const target = sosReports.find((r) => r.id === id);
+    setSosReports((prev) => prev.map((r) => (r.id === id ? { ...r, status } : r)));
+    if (target?.isDemoScenario || id.startsWith('LOCAL-SOS-')) {
+      showToast(`Demo SOS ${id} marked ${status.toUpperCase()}.`);
+      appendActivity(`SOS ${id} status updated to ${status}.`, 'Triage Desk', 'sos', 'demo-scenario');
+      return;
+    }
+    try {
+      await updateCitizenReportStatus(id, status, settings.operatorName);
+      showToast(`SOS ${id} marked ${status.toUpperCase()} via API.`);
+      appendActivity(`SOS ${id} status updated to ${status}.`, 'Triage Desk', 'sos', 'live-api');
+    } catch {
+      showToast(`SOS ${id} marked ${status.toUpperCase()} locally.`);
+      appendActivity(`SOS ${id} status updated to ${status}.`, 'Triage Desk', 'sos', 'demo-scenario');
+    }
+  };
+
+  const handleUpdateDamageStatus = (
+    id: string,
+    inspectionStatus: DamageRecord['inspectionStatus']
+  ) => {
+    const asset = damageRecords.find((d) => d.id === id);
+    setDamageRecords((prev) =>
+      prev.map((d) => (d.id === id ? { ...d, inspectionStatus } : d))
+    );
+    const label = inspectionStatus.replace('_', ' ');
+    showToast(`Infrastructure asset ${id} marked ${label}.`);
+    appendActivity(
+      `${asset?.assetName || id} status updated to ${label}.`,
+      asset?.sector || 'Infrastructure Triage',
+      'telemetry',
+      'demo-scenario'
+    );
+  };
+
+  const handleSaveSettings = (next: AegisSettings) => {
+    setSettings(next);
+    setTheater(next.defaultTheater);
+    try {
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      // Ignore storage quota errors
+    }
+    showToast('AEGIS settings saved.');
+  };
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="flex flex-col min-h-screen bg-[#070b14] text-slate-100 font-sans">
-        {/* Top Header */}
-        <Header stats={stats} onRefresh={handleRefresh} isRefreshing={isRefreshing} />
-
-        {/* Sync Notification Toast */}
-        <AnimatePresence>
-          {syncToast && (
-            <motion.div
-              variants={toastVariants}
-              initial="initial"
-              animate="animate"
-              exit="exit"
-              className="fixed top-14 right-4 z-[1100] flex items-center gap-2 px-3 py-2 rounded-lg bg-emerald-950/95 border border-emerald-700/80 text-emerald-200 text-xs font-mono shadow-2xl"
-            >
-              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-              <span>{syncToast}</span>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Main Command Center Body */}
-        <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
-          {/* Navigation Sidebar */}
+      {viewMode === 'landing' ? (
+        <LandingPage onOpenDashboard={navigateToDashboard} />
+      ) : (
+        <div className="flex min-h-screen bg-[#070B0A] text-[#F4F7F5] font-sans overflow-x-hidden">
           <Sidebar
-            activeTab={activeTab}
-            onTabChange={setActiveTab}
-            activeDisastersCount={incidents.length}
-            criticalAlertsCount={activeAlerts.filter((a) => a.severity === 'critical').length}
+            activeModule={activeModule}
+            onSelectModule={handleSelectModule}
+            collapsed={sidebarCollapsed}
+            mobileOpen={mobileMenuOpen}
+            onCloseMobile={() => setMobileMenuOpen(false)}
+            onReturnToLanding={navigateToLanding}
+            onOpenAiAssistant={() => setAiModalOpen(true)}
+            activeIncidentsCount={activeIncidents.length}
+            pendingSosCount={sosReports.filter((s) => s.status === 'unverified').length}
+            activeAlertsCount={activeAlerts.filter((a) => a.active !== false).length}
+            theater={theater}
+            onTheaterChange={setTheater}
           />
 
-          {/* Dynamic Center Work Area */}
-          <main className="flex-1 p-3 sm:p-4 overflow-y-auto space-y-4">
-            {/* Active Emergency Broadcast Ticker */}
-            <EmergencyAlertBanner alerts={activeAlerts} />
+          <div className="flex-1 flex flex-col min-w-0">
+            <Header
+              activeModule={activeModule}
+              theater={theater}
+              onTheaterChange={setTheater}
+              sidebarCollapsed={sidebarCollapsed}
+              onToggleSidebarCollapse={() => setSidebarCollapsed((c) => !c)}
+              onOpenMobileMenu={() => setMobileMenuOpen(true)}
+              onRefresh={() => syncWithBackend(true, false)}
+              isRefreshing={isRefreshing}
+              isLiveBackend={isLiveBackend}
+              soundEnabled={settings.alertSoundEnabled}
+              onToggleSound={() =>
+                handleSaveSettings({
+                  ...settings,
+                  alertSoundEnabled: !settings.alertSoundEnabled,
+                })
+              }
+              onOpenAiAssistant={() => setAiModalOpen(true)}
+              alerts={activeAlerts}
+              activityFeed={activityFeed}
+              incidents={activeIncidents}
+              resources={activeResources}
+              onSelectIncidentFromSearch={(inc) => {
+                setSelectedIncident(inc);
+                setModalIncident(inc);
+                handleSelectModule('overview');
+              }}
+              onNavigateModule={handleSelectModule}
+            />
 
-            <AnimatePresence mode="wait">
-              {/* Tab 1: Tactical Operations (Default Overview) */}
-              {activeTab === 'operations' && (
+            {/* Toast Notification */}
+            <AnimatePresence>
+              {toastMessage && (
                 <motion.div
-                  key="operations"
-                  variants={viewTransitionVariants}
+                  variants={toastVariants}
                   initial="initial"
                   animate="animate"
                   exit="exit"
-                  className="space-y-4"
+                  className="fixed top-16 right-4 z-[1250] flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#0D1412] border border-[#5ED29C]/45 text-[#F4F7F5] text-xs font-mono shadow-2xl max-w-sm"
                 >
-                  {/* High-Priority Threat Flash Banner */}
-                  <ThreatLevelBanner
-                    topIncident={topCriticalIncident}
-                    onFocus={(inc) => {
-                      setSelectedIncident(inc);
-                      setModalIncident(inc);
-                    }}
-                  />
-
-                  {/* Phase 3 External Telemetry Feed Strip */}
-                  <TelemetryFeedStrip
-                    telemetry={telemetryStatus}
-                    isLiveBackend={apiSource !== 'Offline Mock Mode'}
-                    isSyncing={isLiveSyncing}
-                    onForceLiveSync={handleForceLiveSync}
-                  />
-
-                  {/* Main Map & Incident Stream Grid */}
-                  <div className="grid grid-cols-1 xl:grid-cols-12 gap-3.5 min-h-[500px]">
-                    {/* Tactical Radar Map (8 cols on XL) */}
-                    <div className="xl:col-span-8 h-[480px] sm:h-[540px]">
-                      <DisasterMap
-                        incidents={incidents}
-                        resources={resources}
-                        selectedIncident={selectedIncident}
-                        onSelectIncident={(inc) => {
-                          setSelectedIncident(inc);
-                          setModalIncident(inc);
-                        }}
-                        showRadiusZones={showRadiusZones}
-                        onToggleRadiusZones={() => setShowRadiusZones(!showRadiusZones)}
-                        showResources={showResources}
-                        onToggleResources={() => setShowResources(!showResources)}
-                      />
-                    </div>
-
-                    {/* Live Incident Stream (4 cols on XL) */}
-                    <div className="xl:col-span-4 h-[480px] sm:h-[540px]">
-                      <IncidentFeed
-                        incidents={incidents}
-                        selectedIncident={selectedIncident}
-                        onSelectIncident={setSelectedIncident}
-                        onOpenModal={setModalIncident}
-                      />
-                    </div>
-                  </div>
-
-                  {/* Tactical KPIs & Analytics Section */}
-                  <div className="space-y-3 pt-1">
-                    <StatCards stats={stats} />
-                    <AnalyticsCharts incidents={incidents} />
-                  </div>
-                </motion.div>
-              )}
-
-              {/* Tab 2: Incident Feed Dedicated View */}
-              {activeTab === 'incidents' && (
-                <motion.div
-                  key="incidents"
-                  variants={viewTransitionVariants}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
-                  className="space-y-4"
-                >
-                  <div className="p-4 rounded-xl bg-[#0b101c] border border-slate-800 flex items-center justify-between">
-                    <div>
-                      <h2 className="text-lg font-bold text-white">All Active Incident Reports</h2>
-                      <p className="text-xs text-slate-400">
-                        Comprehensive catalog of active emergencies, verification states, and impact telemetry.
-                      </p>
-                    </div>
-                    <div className="px-3 py-1.5 rounded bg-slate-900 border border-slate-800 font-mono text-xs text-slate-300 tabular-nums">
-                      {incidents.length} TOTAL REPORTS
-                    </div>
-                  </div>
-
-                  <div className="h-[680px]">
-                    <IncidentFeed
-                      incidents={incidents}
-                      selectedIncident={selectedIncident}
-                      onSelectIncident={setSelectedIncident}
-                      onOpenModal={setModalIncident}
-                    />
-                  </div>
-                </motion.div>
-              )}
-
-              {/* Tab 3: Risk & Hazard Matrix */}
-              {activeTab === 'risk' && (
-                <motion.div
-                  key="risk"
-                  variants={viewTransitionVariants}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
-                >
-                  <RiskMatrixView risks={risks} />
-                </motion.div>
-              )}
-
-              {/* Tab 4: Emergency Broadcasts */}
-              {activeTab === 'alerts' && (
-                <motion.div
-                  key="alerts"
-                  variants={viewTransitionVariants}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
-                  className="space-y-4"
-                >
-                  <div className="p-4 rounded-xl bg-[#0b101c] border border-slate-800 flex items-center justify-between">
-                    <div>
-                      <h2 className="text-lg font-bold text-white">Emergency Broadcasts & Bulletins</h2>
-                      <p className="text-xs text-slate-400">
-                        Direct warnings issued to citizens, local responders, and coastal authorities.
-                      </p>
-                    </div>
-                    <span className="px-2.5 py-1 rounded bg-rose-500/20 text-rose-400 border border-rose-500/30 font-mono text-xs font-bold tabular-nums">
-                      {activeAlerts.length} ACTIVE DISPATCHES
-                    </span>
-                  </div>
-
-                  <motion.div
-                    variants={tacticalGridVariants}
-                    initial="initial"
-                    animate="animate"
-                    className="grid grid-cols-1 md:grid-cols-2 gap-3.5"
-                  >
-                    {activeAlerts.map((alert) => (
-                      <motion.div
-                        key={alert.id}
-                        variants={tacticalItemVariants}
-                        className={`p-4 rounded-xl border transition-colors ${
-                          alert.severity === 'critical'
-                            ? 'bg-[#120e1a] border-rose-800/80 hover:border-rose-700'
-                            : 'bg-[#121118] border-amber-800/80 hover:border-amber-700'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="font-mono text-xs text-slate-400">{alert.id}</span>
-                          <span
-                            className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
-                              alert.severity === 'critical'
-                                ? 'bg-rose-500 text-white'
-                                : 'bg-amber-500 text-slate-950'
-                            }`}
-                          >
-                            {alert.severity}
-                          </span>
-                        </div>
-
-                        <h3 className="text-sm font-bold text-white mb-2">{alert.headline}</h3>
-                        
-                        <p className="text-xs text-slate-300 mb-3 font-mono">
-                          Target Area: <strong className="text-white">{alert.targetArea}</strong>
-                        </p>
-
-                        <div className="mb-3 p-2.5 rounded bg-slate-900/80 border border-slate-800 text-xs">
-                          <span className="text-[10px] font-mono text-slate-500 block mb-1">
-                            INSTRUCTIONS:
-                          </span>
-                          <ul className="space-y-1 text-slate-300">
-                            {alert.instructions.map((inst, idx) => (
-                              <li key={idx} className="flex items-start gap-1.5">
-                                <span className="text-rose-400">•</span>
-                                <span>{inst}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-
-                        <div className="pt-2 border-t border-slate-800 text-[10px] font-mono text-slate-500 flex justify-between tabular-nums">
-                          <span>Authority: {alert.issuedBy}</span>
-                          <span>Expires: {new Date(alert.expiresAt).toLocaleTimeString()}</span>
-                        </div>
-                      </motion.div>
-                    ))}
-                  </motion.div>
-                </motion.div>
-              )}
-
-              {/* Tab 5: Resource Locator */}
-              {activeTab === 'resources' && (
-                <motion.div
-                  key="resources"
-                  variants={viewTransitionVariants}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
-                >
-                  <ResourceDirectory resources={resources} onNotify={showToastMessage} />
-                </motion.div>
-              )}
-
-              {/* Tab 6: AI Preparedness Hub */}
-              {activeTab === 'ai_hub' && (
-                <motion.div
-                  key="ai_hub"
-                  variants={viewTransitionVariants}
-                  initial="initial"
-                  animate="animate"
-                  exit="exit"
-                >
-                  <AiIntelligencePreview />
+                  <CheckCircle2 className="w-4 h-4 text-[#5ED29C] shrink-0" />
+                  <span>{toastMessage}</span>
                 </motion.div>
               )}
             </AnimatePresence>
-          </main>
-        </div>
 
-        {/* Persistent Bottom Status Bar */}
-        <StatusBar lastSync={stats.lastSync} apiSource={apiSource} />
+            <main className="flex-1 p-3.5 sm:p-5 overflow-y-auto">
+              {isInitialLoading ? (
+                <div className="space-y-4">
+                  <SkeletonBlock className="h-24 w-full rounded-xl" />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
+                    <SkeletonBlock className="h-28 rounded-xl" />
+                    <SkeletonBlock className="h-28 rounded-xl" />
+                    <SkeletonBlock className="h-28 rounded-xl" />
+                    <SkeletonBlock className="h-28 rounded-xl" />
+                  </div>
+                  <SkeletonBlock className="h-[460px] w-full rounded-xl" />
+                </div>
+              ) : (
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activeModule}
+                    variants={viewTransitionVariants}
+                    initial="initial"
+                    animate="animate"
+                    exit="exit"
+                  >
+                    {activeModule === 'overview' && (
+                      <OverviewModule
+                        theater={theater}
+                        incidents={activeIncidents}
+                        resources={activeResources}
+                        alerts={activeAlerts}
+                        risks={activeRisks}
+                        stats={activeStats}
+                        telemetry={telemetryStatus}
+                        isLiveBackend={isLiveBackend}
+                        isLiveSyncing={isLiveSyncing}
+                        onForceLiveSync={() => syncWithBackend(true, true)}
+                        selectedIncident={selectedIncident}
+                        onSelectIncident={setSelectedIncident}
+                        onOpenIncidentModal={setModalIncident}
+                        onDismissAlert={handleDismissAlert}
+                        floodZones={PRAYAGRAJ_FLOOD_ZONES}
+                        evacuationRoutes={PRAYAGRAJ_EVACUATION_ROUTES}
+                        rescueTeams={rescueTeams}
+                        sosReports={sosReports}
+                        activityFeed={activityFeed}
+                        onNavigateModule={handleSelectModule}
+                        onOpenAiAssistant={() => setAiModalOpen(true)}
+                      />
+                    )}
 
-        {/* Incident Detail Tactical Briefing Modal */}
-        <AnimatePresence>
-          {modalIncident && (
-            <IncidentDetailModal
-              incident={modalIncident}
-              onClose={() => setModalIncident(null)}
-              onDispatchBroadcast={handleDispatchBroadcast}
+                    {activeModule === 'live_map' && (
+                      <LiveMapModule
+                        theater={theater}
+                        onTheaterChange={setTheater}
+                        incidents={activeIncidents}
+                        resources={activeResources}
+                        selectedIncident={selectedIncident}
+                        onSelectIncident={setSelectedIncident}
+                        onOpenIncidentModal={setModalIncident}
+                        floodZones={PRAYAGRAJ_FLOOD_ZONES}
+                        evacuationRoutes={PRAYAGRAJ_EVACUATION_ROUTES}
+                        rescueTeams={rescueTeams}
+                        sosReports={sosReports}
+                      />
+                    )}
+
+                    {activeModule === 'risk' && (
+                      <RiskMatrixView
+                        risks={activeRisks}
+                        waterGauges={PRAYAGRAJ_WATER_GAUGES}
+                        alerts={activeAlerts}
+                        onCreateBroadcast={handleDispatchBroadcast}
+                        onDismissAlert={handleDismissAlert}
+                      />
+                    )}
+
+                    {activeModule === 'digital_twin' && (
+                      <DigitalTwinModule
+                        incidents={PRAYAGRAJ_DEMO_INCIDENTS}
+                        resources={PRAYAGRAJ_DEMO_RESOURCES}
+                        floodZones={PRAYAGRAJ_FLOOD_ZONES}
+                        evacuationRoutes={PRAYAGRAJ_EVACUATION_ROUTES}
+                        onLogActivity={(msg, sec) =>
+                          appendActivity(msg, sec, 'simulation', 'simulation')
+                        }
+                      />
+                    )}
+
+                    {activeModule === 'evacuation' && (
+                      <EvacuationModule
+                        incidents={activeIncidents}
+                        resources={activeResources}
+                        routes={PRAYAGRAJ_EVACUATION_ROUTES}
+                        blockedRoads={PRAYAGRAJ_BLOCKED_ROADS}
+                        onNotify={showToast}
+                      />
+                    )}
+
+                    {activeModule === 'rescue' && (
+                      <RescueOperationsModule
+                        teams={rescueTeams}
+                        onUpdateTeam={handleUpdateRescueTeam}
+                      />
+                    )}
+
+                    {activeModule === 'sos' && (
+                      <CitizenSosModule
+                        reports={sosReports}
+                        isLiveBackend={isLiveBackend}
+                        onCreateSos={handleCreateSos}
+                        onUpdateStatus={handleUpdateSosStatus}
+                      />
+                    )}
+
+                    {activeModule === 'damage' && (
+                      <DamageAssessmentModule
+                        records={damageRecords}
+                        onUpdateStatus={handleUpdateDamageStatus}
+                      />
+                    )}
+
+                    {activeModule === 'analytics' && (
+                      <AnalyticsModule
+                        incidents={activeIncidents}
+                        resources={activeResources}
+                        waterGauges={PRAYAGRAJ_WATER_GAUGES}
+                        stats={activeStats}
+                        onNotify={showToast}
+                      />
+                    )}
+
+                    {activeModule === 'settings' && (
+                      <SettingsModule settings={settings} onSaveSettings={handleSaveSettings} />
+                    )}
+                  </motion.div>
+                </AnimatePresence>
+              )}
+            </main>
+
+            <StatusBar
+              lastSync={activeStats.lastSync}
+              apiSource={apiSource}
+              theater={theater}
             />
-          )}
-        </AnimatePresence>
-      </div>
+          </div>
+
+          {/* Incident Briefing Modal */}
+          <AnimatePresence>
+            {modalIncident && (
+              <IncidentDetailModal
+                incident={modalIncident}
+                onClose={() => setModalIncident(null)}
+                onDispatchBroadcast={handleDispatchBroadcast}
+              />
+            )}
+          </AnimatePresence>
+
+          {/* AI Copilot Modal */}
+          <AnimatePresence>
+            {aiModalOpen && <AiIntelligencePreview onClose={() => setAiModalOpen(false)} />}
+          </AnimatePresence>
+        </div>
+      )}
     </MotionConfig>
   );
 };

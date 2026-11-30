@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, animate, useReducedMotion } from 'motion/react';
-import { ShieldAlert, Users, Home, Truck } from 'lucide-react';
+import { ShieldAlert, Activity, LifeBuoy, Home } from 'lucide-react';
 import { DashboardStats } from '../../types/disaster';
 import { formatCompactNumber } from '../../utils/disasterUtils';
 import {
@@ -11,9 +11,17 @@ import {
 
 interface StatCardsProps {
   stats: DashboardStats;
+  overallRiskScore: number;
+  rescueDeployedCount: number;
+  availableSheltersCount: number;
+  isLiveBackend: boolean;
 }
 
-const AnimatedValue: React.FC<{ target: number; compact?: boolean }> = ({ target, compact }) => {
+const AnimatedValue: React.FC<{ target: number; compact?: boolean; suffix?: string }> = ({
+  target,
+  compact,
+  suffix = '',
+}) => {
   const prefersReducedMotion = useReducedMotion();
   const initialStart = prefersReducedMotion ? target : Math.round(target * 0.85);
   const currentValRef = useRef(initialStart);
@@ -45,54 +53,68 @@ const AnimatedValue: React.FC<{ target: number; compact?: boolean }> = ({ target
     };
   }, [target, prefersReducedMotion]);
 
-  return <>{compact ? formatCompactNumber(display) : display}</>;
+  return (
+    <>
+      {compact ? formatCompactNumber(display) : display}
+      {suffix}
+    </>
+  );
 };
 
-export const StatCards: React.FC<StatCardsProps> = ({ stats }) => {
+export const StatCards: React.FC<StatCardsProps> = ({
+  stats,
+  overallRiskScore,
+  rescueDeployedCount,
+  availableSheltersCount,
+  isLiveBackend,
+}) => {
+  const riskBadge =
+    overallRiskScore >= 85
+      ? { text: 'CRITICAL', cls: 'bg-rose-500/15 text-rose-300 border-rose-500/30' }
+      : overallRiskScore >= 65
+      ? { text: 'HIGH', cls: 'bg-amber-500/15 text-amber-300 border-amber-500/30' }
+      : { text: 'MODERATE', cls: 'bg-[#5ED29C]/15 text-[#5ED29C] border-[#5ED29C]/30' };
+
   const cards = [
     {
       title: 'Active Incidents',
       rawValue: stats.activeDisasters,
+      suffix: '',
       compact: false,
-      subtitle: `${stats.criticalZones} in Critical Status`,
-      icon: <ShieldAlert className="w-5 h-5 text-rose-500" />,
-      borderGlow: 'border-rose-900/60 hover:border-rose-600/70',
-      topAccent: 'bg-rose-500/70',
-      badgeBg: 'bg-rose-500/10 text-rose-400',
-      change: 'Live multi-feed',
+      subtitle: `${stats.criticalZones} critical • ${formatCompactNumber(stats.atRiskPopulation)} exposed`,
+      icon: <ShieldAlert className="w-4 h-4 text-rose-400" />,
+      badge: isLiveBackend ? 'API + DEMO' : 'DEMO DATA',
+      badgeClass: 'bg-white/[0.06] text-white/70 border-white/10',
     },
     {
-      title: 'Population At Risk',
-      rawValue: stats.atRiskPopulation,
-      compact: true,
-      subtitle: `Across ${stats.activeDisasters} active impact radii`,
-      icon: <Users className="w-5 h-5 text-amber-500" />,
-      borderGlow: 'border-amber-900/60 hover:border-amber-600/70',
-      topAccent: 'bg-amber-500/70',
-      badgeBg: 'bg-amber-500/10 text-amber-400',
-      change: 'High density sectors',
-    },
-    {
-      title: 'Displaced & Sheltered',
-      rawValue: stats.evacuatedCount,
-      compact: true,
-      subtitle: `${stats.sheltersOpen} shelters open`,
-      icon: <Home className="w-5 h-5 text-cyan-400" />,
-      borderGlow: 'border-cyan-900/60 hover:border-cyan-600/70',
-      topAccent: 'bg-cyan-500/70',
-      badgeBg: 'bg-cyan-500/10 text-cyan-400',
-      change: '88% capacity occupied',
-    },
-    {
-      title: 'Response Units Active',
-      rawValue: stats.emergencyUnitsDeployed,
+      title: 'Overall Disaster Risk',
+      rawValue: overallRiskScore,
+      suffix: '/100',
       compact: false,
-      subtitle: 'Medical, Search & Rescue, Fire',
-      icon: <Truck className="w-5 h-5 text-emerald-400" />,
-      borderGlow: 'border-emerald-900/60 hover:border-emerald-600/70',
-      topAccent: 'bg-emerald-500/70',
-      badgeBg: 'bg-emerald-500/10 text-emerald-400',
-      change: `${stats.systemReadinessPercent}% readiness`,
+      subtitle: 'Composite river surge & vulnerability index',
+      icon: <Activity className="w-4 h-4 text-amber-400" />,
+      badge: riskBadge.text,
+      badgeClass: riskBadge.cls,
+    },
+    {
+      title: 'Rescue Teams Deployed',
+      rawValue: rescueDeployedCount,
+      suffix: '',
+      compact: false,
+      subtitle: `${stats.emergencyUnitsDeployed} response personnel & units tracked`,
+      icon: <LifeBuoy className="w-4 h-4 text-[#5ED29C]" />,
+      badge: `${stats.systemReadinessPercent}% READY`,
+      badgeClass: 'bg-[#5ED29C]/15 text-[#5ED29C] border-[#5ED29C]/30',
+    },
+    {
+      title: 'Available Shelters',
+      rawValue: availableSheltersCount,
+      suffix: '',
+      compact: false,
+      subtitle: `${formatCompactNumber(stats.evacuatedCount)} displaced residents sheltered`,
+      icon: <Home className="w-4 h-4 text-[#5ED29C]" />,
+      badge: 'CAPACITY OPEN',
+      badgeClass: 'bg-[#5ED29C]/15 text-[#5ED29C] border-[#5ED29C]/30',
     },
   ];
 
@@ -101,39 +123,35 @@ export const StatCards: React.FC<StatCardsProps> = ({ stats }) => {
       variants={tacticalGridVariants}
       initial="initial"
       animate="animate"
-      className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"
+      className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5"
     >
       {cards.map((card) => (
         <motion.div
           key={card.title}
           variants={tacticalItemVariants}
-          className={`p-3.5 rounded-xl bg-[#0b101c] border ${card.borderGlow} transition-colors duration-150 shadow-lg relative overflow-hidden`}
+          className="p-4 rounded-xl bg-[#0D1412] border border-white/10 hover:border-[#5ED29C]/40 transition-all duration-200 hover:-translate-y-0.5 flex flex-col justify-between"
         >
-          <span
-            className={`absolute top-0 inset-x-4 h-px ${card.topAccent} opacity-50 pointer-events-none`}
-          />
-
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <span className="font-jakarta text-[11px] font-semibold uppercase tracking-[0.12em] text-white/55">
               {card.title}
             </span>
-            <div className="p-2 rounded-lg bg-slate-900/90 border border-slate-800">
+            <div className="p-2 rounded-lg bg-[#121C18] border border-white/10">
               {card.icon}
             </div>
           </div>
 
-          <div className="flex items-baseline gap-2 mb-1">
-            <span className="text-2xl font-extrabold text-white font-mono tracking-tight tabular-nums">
-              <AnimatedValue target={card.rawValue} compact={card.compact} />
+          <div className="flex items-baseline justify-between gap-2 mb-1.5">
+            <span className="text-2xl font-bold text-[#F4F7F5] font-mono tracking-tight tabular-nums">
+              <AnimatedValue target={card.rawValue} compact={card.compact} suffix={card.suffix} />
             </span>
-            <span className={`text-[10px] font-mono px-1.5 py-0.5 rounded font-semibold ${card.badgeBg}`}>
-              {card.change}
+            <span
+              className={`text-[10px] font-mono font-semibold px-2 py-0.5 rounded-full border ${card.badgeClass}`}
+            >
+              {card.badge}
             </span>
           </div>
 
-          <p className="text-[11px] text-slate-400 font-medium tabular-nums">
-            {card.subtitle}
-          </p>
+          <p className="text-xs text-white/55 tabular-nums truncate">{card.subtitle}</p>
         </motion.div>
       ))}
     </motion.div>

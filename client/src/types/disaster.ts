@@ -1,21 +1,37 @@
-export type DisasterType = 
-  | 'flood' 
-  | 'wildfire' 
-  | 'earthquake' 
-  | 'cyclone' 
-  | 'landslide' 
+export type DisasterType =
+  | 'flood'
+  | 'wildfire'
+  | 'earthquake'
+  | 'cyclone'
+  | 'landslide'
   | 'severe_weather';
 
 export type SeverityLevel = 'critical' | 'high' | 'moderate' | 'low';
 
-export type IncidentStatus = 
-  | 'active' 
-  | 'evacuating' 
-  | 'contained' 
-  | 'monitoring' 
+export type IncidentStatus =
+  | 'active'
+  | 'evacuating'
+  | 'contained'
+  | 'monitoring'
   | 'resolved';
 
 export type TriageStatus = 'verified' | 'unverified' | 'triaged' | 'in_progress';
+
+export type DashboardModule =
+  | 'overview'
+  | 'live_map'
+  | 'risk'
+  | 'digital_twin'
+  | 'evacuation'
+  | 'rescue'
+  | 'sos'
+  | 'damage'
+  | 'analytics'
+  | 'settings';
+
+export type TheaterMode = 'prayagraj' | 'global';
+
+export type DataOriginTag = 'live-api' | 'telemetry-feed' | 'demo-scenario' | 'simulation';
 
 export interface DisasterIncident {
   id: string;
@@ -60,14 +76,15 @@ export interface DisasterIncident {
   updatedAt: string;
   source: string;
   verifiedByAgency: string;
+  isDemoScenario?: boolean;
 }
 
-export type ResourceCategory = 
-  | 'hospital' 
-  | 'shelter' 
-  | 'fire_station' 
-  | 'police' 
-  | 'relief_center' 
+export type ResourceCategory =
+  | 'hospital'
+  | 'shelter'
+  | 'fire_station'
+  | 'police'
+  | 'relief_center'
   | 'airdrop_hub';
 
 export type ResourceStatus = 'operational' | 'near_capacity' | 'full' | 'offline';
@@ -99,6 +116,7 @@ export interface EmergencyResource {
     water: 'adequate' | 'critical' | 'depleted';
   };
   updatedAt: string;
+  isDemoScenario?: boolean;
 }
 
 export interface EmergencyAlert {
@@ -112,6 +130,7 @@ export interface EmergencyAlert {
   expiresAt: string;
   active: boolean;
   issuedBy: string;
+  isDemoScenario?: boolean;
 }
 
 export interface RegionalRiskMetric {
@@ -123,10 +142,10 @@ export interface RegionalRiskMetric {
   category: 'Critical' | 'High' | 'Moderate' | 'Low';
   primaryHazard: DisasterType;
   factors: {
-    environmental: number; // 0-100
-    populationDensity: number; // 0-100
-    infrastructureVulnerability: number; // 0-100
-    earlyWarningCoverage: number; // 0-100
+    environmental: number;
+    populationDensity: number;
+    infrastructureVulnerability: number;
+    earlyWarningCoverage: number;
   };
   trend: 'increasing' | 'stable' | 'decreasing';
   alertCount: number;
@@ -196,4 +215,118 @@ export interface WeatherTelemetrySnapshot {
   pressureHpa?: number;
   condition?: string;
   message?: string;
+}
+
+export interface FloodRiskZone {
+  id: string;
+  name: string;
+  ward: string;
+  center: [number, number];
+  baseRadiusMeters: number;
+  riskLevel: 'critical' | 'high' | 'moderate' | 'low';
+  elevationMeters: number;
+  populationEstimate: number;
+  waterDepthMeters: number;
+}
+
+export interface EvacuationRoute {
+  id: string;
+  name: string;
+  fromSector: string;
+  toShelter: string;
+  status: 'clear' | 'congested' | 'blocked';
+  distanceKm: number;
+  estimatedMinutes: number;
+  transportMode: 'Vehicle / Bus' | 'Rescue Boat' | 'Foot Corridor';
+  waypoints: [number, number][];
+}
+
+export interface BlockedRoad {
+  id: string;
+  roadName: string;
+  sector: string;
+  reason: string;
+  waterDepthCm: number;
+  status: 'submerged' | 'structural_risk' | 'restricted';
+  reportedAt: string;
+}
+
+export interface RescueTeam {
+  id: string;
+  callsign: string;
+  agency: 'NDRF' | 'SDRF' | 'Medical' | 'Civil Defense' | 'Drone Recon';
+  specialty: string;
+  personnelCount: number;
+  assets: string;
+  status: 'deployed' | 'en_route' | 'standby' | 'resupply';
+  assignedSector: string;
+  coordinates: [number, number];
+  etaMinutes?: number;
+  lastCheckIn: string;
+}
+
+export interface CitizenSosReport {
+  id: string;
+  title: string;
+  incidentType: DisasterType | 'other';
+  description: string;
+  location: {
+    name: string;
+    address?: string;
+    coordinates: [number, number];
+  };
+  reporterName?: string;
+  reporterContact?: string;
+  status: 'unverified' | 'verified' | 'resolved' | 'rejected';
+  urgency: 'critical' | 'high' | 'medium' | 'low';
+  verifiedBy?: string;
+  verificationNotes?: string;
+  reportedAt: string;
+  updatedAt?: string;
+  isDemoScenario?: boolean;
+}
+
+export interface DamageRecord {
+  id: string;
+  assetName: string;
+  category: 'Road & Bridge' | 'Power & Substation' | 'Water Utility' | 'Residential Ward' | 'Hospital / School';
+  sector: string;
+  severity: 'critical' | 'high' | 'moderate' | 'low';
+  impactDescription: string;
+  estimatedAffected: number;
+  inspectionStatus: 'pending' | 'inspected' | 'repair_dispatched';
+  priorityRank: number;
+}
+
+export interface WaterGaugeReading {
+  station: string;
+  river: 'Ganga' | 'Yamuna';
+  currentMeters: number;
+  warningMeters: number;
+  dangerMeters: number;
+  trend: 'rising' | 'steady' | 'receding';
+  rateCmPerHour: number;
+  history: { time: string; level: number }[];
+}
+
+export interface ActivityFeedItem {
+  id: string;
+  timestamp: string;
+  category: 'telemetry' | 'rescue' | 'alert' | 'sos' | 'evacuation' | 'simulation';
+  message: string;
+  sector: string;
+  origin: DataOriginTag;
+}
+
+export interface AegisSettings {
+  operatorName: string;
+  operatorRole: string;
+  commandUnit: string;
+  defaultTheater: TheaterMode;
+  autoRefreshSeconds: 0 | 30 | 60 | 180;
+  alertSoundEnabled: boolean;
+  showDemoBadges: boolean;
+  units: 'metric' | 'imperial';
+  emailAlerts: boolean;
+  smsEscalation: boolean;
 }

@@ -1,19 +1,22 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { EmergencyAlert } from '../../types/disaster';
-import { Radio } from 'lucide-react';
+import { Radio, X } from 'lucide-react';
 import { alertBannerVariants, MOTION_SPRINGS } from '../../utils/motionTokens';
 
 interface EmergencyAlertBannerProps {
   alerts: EmergencyAlert[];
-  onOpenAlertDetails?: (alert: EmergencyAlert) => void;
+  onDismissAlert?: (id: string) => void;
 }
 
-export const EmergencyAlertBanner: React.FC<EmergencyAlertBannerProps> = ({ alerts }) => {
+export const EmergencyAlertBanner: React.FC<EmergencyAlertBannerProps> = ({
+  alerts,
+  onDismissAlert,
+}) => {
   if (!alerts || alerts.length === 0) return null;
 
   return (
-    <div className="space-y-2 mb-3">
+    <div className="space-y-2">
       <AnimatePresence initial={false}>
         {alerts.slice(0, 2).map((alert) => {
           const isCritical = alert.severity === 'critical';
@@ -27,47 +30,67 @@ export const EmergencyAlertBanner: React.FC<EmergencyAlertBannerProps> = ({ aler
               animate="animate"
               exit="exit"
               transition={MOTION_SPRINGS.panel}
-              className={`p-3 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-md ${
+              className={`p-3 rounded-xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
                 isCritical
-                  ? 'bg-rose-950/40 border-rose-800/80 border-l-2 border-l-rose-500 text-rose-200'
-                  : 'bg-amber-950/40 border-amber-800/80 border-l-2 border-l-amber-500 text-amber-200'
+                  ? 'bg-[#140C0E] border-rose-500/35 border-l-2 border-l-rose-400'
+                  : 'bg-[#14110B] border-amber-500/30 border-l-2 border-l-amber-400'
               }`}
             >
-              <div className="flex items-start gap-2.5">
+              <div className="flex items-start gap-2.5 min-w-0">
                 <div
                   className={`p-1.5 rounded-lg shrink-0 mt-0.5 ${
-                    isCritical ? 'bg-rose-600/90 text-white' : 'bg-amber-600/90 text-white'
+                    isCritical
+                      ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                      : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
                   }`}
                 >
                   <Radio className="w-4 h-4" />
                 </div>
 
-                <div>
-                  <div className="flex items-center gap-2 mb-0.5">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2 mb-0.5">
                     <span
-                      className={`px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider ${
-                        isCritical ? 'bg-rose-600 text-white' : 'bg-amber-600 text-white'
+                      className={`px-1.5 py-0.5 rounded text-[9px] font-jakarta font-bold uppercase tracking-wider ${
+                        isCritical
+                          ? 'bg-rose-500/25 text-rose-200'
+                          : 'bg-amber-500/25 text-amber-200'
                       }`}
                     >
-                      {alert.severity} BULLETIN
+                      {alert.severity} Bulletin
                     </span>
-                    <span className="text-[11px] font-mono text-slate-400">
+                    <span className="text-[11px] font-mono text-white/55 truncate">
                       TARGET: {alert.targetArea}
                     </span>
+                    {alert.isDemoScenario && (
+                      <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-white/[0.06] text-amber-300 uppercase">
+                        Demo
+                      </span>
+                    )}
                   </div>
-                  <h4 className="text-xs font-bold text-white leading-snug">
+                  <h4 className="text-xs font-semibold text-[#F4F7F5] leading-snug">
                     {alert.headline}
                   </h4>
-                  <div className="text-[11px] text-slate-300 mt-0.5">
+                  <div className="text-[11px] text-white/60 mt-0.5">
                     Directives: {(alert.instructions || []).join(' • ')}
                   </div>
                 </div>
               </div>
 
-              <div className="shrink-0 text-right">
-                <span className="text-[10px] font-mono text-slate-400 block">
-                  ISSUED BY: {alert.issuedBy}
+              <div className="shrink-0 flex items-center gap-3 self-end sm:self-center">
+                <span className="text-[10px] font-mono text-white/45">
+                  {alert.issuedBy}
                 </span>
+                {onDismissAlert && (
+                  <button
+                    type="button"
+                    onClick={() => onDismissAlert(alert.id)}
+                    aria-label="Dismiss alert"
+                    title="Dismiss alert"
+                    className="p-1.5 rounded-lg bg-white/[0.04] hover:bg-white/10 text-white/50 hover:text-white transition-colors cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
             </motion.div>
           );

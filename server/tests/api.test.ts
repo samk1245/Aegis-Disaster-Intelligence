@@ -79,4 +79,37 @@ describe('AGEIS Command API Integration', () => {
     assert.equal(created.success, true);
     assert.equal(created.data.headline, 'TEST EOC BROADCAST');
   });
+
+  it('creates and updates a Citizen SOS report via /api/reports', async () => {
+    const createRes = await fetch(`${baseUrl}/api/reports`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: 'Stranded boat request near Sangam Ghat',
+        incidentType: 'flood',
+        description: 'Water level rising rapidly along lower ghat steps.',
+        location: {
+          name: 'Sangam Lower Camp',
+          coordinates: [25.4312, 81.8842],
+        },
+        urgency: 'high',
+      }),
+    });
+    assert.equal(createRes.status, 201);
+    const created = (await createRes.json()) as any;
+    assert.equal(created.success, true);
+    assert.equal(created.data.status, 'unverified');
+
+    const patchRes = await fetch(`${baseUrl}/api/reports/${created.data.id}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        status: 'verified',
+        verifiedBy: 'Integration Test Desk',
+      }),
+    });
+    assert.equal(patchRes.status, 200);
+    const updated = (await patchRes.json()) as any;
+    assert.equal(updated.data.status, 'verified');
+  });
 });

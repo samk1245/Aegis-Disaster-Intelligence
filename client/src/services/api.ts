@@ -7,6 +7,7 @@ import {
   TelemetryStatusPayload,
   TelemetrySyncReport,
   WeatherTelemetrySnapshot,
+  CitizenSosReport,
 } from '../types/disaster';
 
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
@@ -27,6 +28,7 @@ export interface ApiSyncPayload {
   alerts: EmergencyAlert[];
   risks: RegionalRiskMetric[];
   stats: DashboardStats;
+  reports: CitizenSosReport[];
   source: string;
   dbEngine: string;
   telemetry?: TelemetryStatusPayload;
@@ -55,7 +57,7 @@ async function fetchJson<T>(endpoint: string, init?: RequestInit, timeoutMs = 45
 }
 
 export async function fetchCommandCenterData(): Promise<ApiSyncPayload> {
-  const [health, disastersRes, resourcesRes, alertsRes, risksRes, statsRes] =
+  const [health, disastersRes, resourcesRes, alertsRes, risksRes, statsRes, reportsRes] =
     await Promise.all([
       fetchJson<BackendHealth>('/health'),
       fetchJson<{ success: boolean; source: string; data: DisasterIncident[] }>('/disasters'),
@@ -63,6 +65,10 @@ export async function fetchCommandCenterData(): Promise<ApiSyncPayload> {
       fetchJson<{ success: boolean; data: EmergencyAlert[] }>('/alerts'),
       fetchJson<{ success: boolean; data: RegionalRiskMetric[] }>('/risks'),
       fetchJson<{ success: boolean; data: DashboardStats }>('/stats'),
+      fetchJson<{ success: boolean; data: CitizenSosReport[] }>('/reports').catch(() => ({
+        success: false,
+        data: [] as CitizenSosReport[],
+      })),
     ]);
 
   return {
@@ -71,8 +77,9 @@ export async function fetchCommandCenterData(): Promise<ApiSyncPayload> {
     alerts: alertsRes.data,
     risks: risksRes.data,
     stats: statsRes.data,
+    reports: reportsRes.data || [],
     source: disastersRes.source || 'api',
-    dbEngine: health.database?.engine || 'AGEIS Command API',
+    dbEngine: health.database?.engine || 'AEGIS Command API',
     telemetry: health.telemetry,
   };
 }
@@ -113,5 +120,52 @@ export async function createEmergencyBroadcast(payload: {
     method: 'POST',
     body: JSON.stringify(payload),
   });
+  return res.data;
+}
+
+export async function dismissEmergencyAlert(id: string): Promise<void> {
+  await fetchJson<{ success: boolean }>(`/alerts/${encodeURIComponent(id)}/dismiss`, {
+    method: 'PATCH',
+  });
+}
+
+export async function fetchCitizenReports(): Promise<CitizenSosReport[]> {
+  const res = await fetchJson<{ success: boolean; data: CitizenSosReport[] }>('/reports');
+  return res.data;
+}
+
+export async function createCitizenReport(payload: {
+  title: string;
+  incidentType: CitizenSosReport['incidentType'];
+  description: string;
+  location: {
+    name: string;
+    address?: string;
+    coordinates: [number, number];
+  };
+  urgency: CitizenSosReport['urgency'];
+  reporterName?: string;
+  reporterContact?: string;
+}): Promise<CitizenSosReport> {
+  const res = await fetchJson<{ success: boolean; data: CitizenSosReport }>('/reports', {
+    method: 'POST',
+    body: JSON.stringify(payload),
+  });
+  return res.data;
+}
+
+export async function updateCitizenReportStatus(
+  id: string,
+  status: CitizenSosReport['status'],
+  verifiedBy = 'AEGIS Prayagraj Dispatch',
+  verificationNotes = ''
+): Promise<CitizenSosReport> {
+  const res = await fetchJson<{ success: boolean; data: CitizenSosReport }>(
+    `/reports/${encodeURIComponent(id)}/status`,
+    {
+      method: 'PATCH',
+      body: JSON.stringify({ status, verifiedBy, verificationNotes }),
+    }
+  );
   return res.data;
 }

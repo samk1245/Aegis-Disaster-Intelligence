@@ -3,36 +3,108 @@
 @tailwind utilities;
 
 @layer base {
-  * {
-    border-color: #1f293d;
-  }
-  
-  body {
-    background-color: #080d16;
-    color: #e2e8f0;
-    font-family: 'Inter', sans-serif;
+  html {
+    scroll-behavior: smooth;
+    background-color: #070B0A;
+    color: #F4F7F5;
   }
 
-  /* Custom Command Center Scrollbars */
+  * {
+    border-color: rgba(255, 255, 255, 0.10);
+  }
+
+  body {
+    background-color: #070B0A;
+    color: #F4F7F5;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+  }
+
   ::-webkit-scrollbar {
     width: 6px;
     height: 6px;
   }
   ::-webkit-scrollbar-track {
-    background: #090e17;
+    background: #070B0A;
   }
   ::-webkit-scrollbar-thumb {
-    background: #1e293b;
+    background: #1B2924;
     border-radius: 3px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: #334155;
+    background: #2C4139;
   }
 }
 
-/* Leaflet Customizations for Dark Command Center */
+/* Liquid Glass Hero Artifact Card */
+.aegis-liquid-glass {
+  position: relative;
+  background: rgba(255, 255, 255, 0.01);
+  background-blend-mode: luminosity;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.10);
+}
+
+.aegis-liquid-glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    140deg,
+    rgba(94, 210, 156, 0.55) 0%,
+    rgba(255, 255, 255, 0.22) 35%,
+    rgba(255, 255, 255, 0.04) 70%,
+    rgba(94, 210, 156, 0.32) 100%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
+@keyframes aegis-float {
+  0%, 100% {
+    transform: translateY(-50px);
+  }
+  50% {
+    transform: translateY(-58px);
+  }
+}
+
+.aegis-glass-float {
+  transform: translateY(-50px);
+  animation: aegis-float 7s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Subtle skeleton loading shimmer */
+@keyframes aegis-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.aegis-skeleton {
+  background: linear-gradient(
+    90deg,
+    rgba(18, 28, 24, 0.85) 25%,
+    rgba(94, 210, 156, 0.08) 50%,
+    rgba(18, 28, 24, 0.85) 75%
+  );
+  background-size: 200% 100%;
+  animation: aegis-shimmer 1.6s ease-in-out infinite;
+}
+
+/* Leaflet Customizations for Dark Emerald Emergency Command */
 .leaflet-container {
-  background-color: #080d16 !important;
+  background-color: #070B0A !important;
   font-family: inherit;
   width: 100%;
   height: 100%;
@@ -40,15 +112,15 @@
 }
 
 .leaflet-tile {
-  filter: brightness(0.7) invert(1) contrast(3) hue-rotate(200deg) saturate(0.3) brightness(0.85);
+  filter: brightness(0.66) invert(1) contrast(2.5) hue-rotate(155deg) saturate(0.32) brightness(0.84);
 }
 
 .leaflet-popup-content-wrapper {
-  background: #0d1524 !important;
-  color: #f1f5f9 !important;
-  border: 1px solid #1e293b !important;
-  border-radius: 8px !important;
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.7), 0 8px 10px -6px rgba(0, 0, 0, 0.7) !important;
+  background: #0D1412 !important;
+  color: #F4F7F5 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.85) !important;
   padding: 0 !important;
 }
 
@@ -58,20 +130,31 @@
 }
 
 .leaflet-popup-tip {
-  background: #0d1524 !important;
-  border: 1px solid #1e293b !important;
+  background: #0D1412 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
 }
 
 .leaflet-container a.leaflet-popup-close-button {
-  color: #94a3b8 !important;
+  color: rgba(255, 255, 255, 0.6) !important;
   padding: 8px 8px 0 0 !important;
 }
 
 .leaflet-container a.leaflet-popup-close-button:hover {
-  color: #f87171 !important;
+  color: #5ED29C !important;
 }
 
-/* Compositor-only pulsing radar effects (transform + opacity, zero box-shadow repaint) */
+.leaflet-control-zoom a {
+  background-color: #0D1412 !important;
+  color: #F4F7F5 !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.leaflet-control-zoom a:hover {
+  background-color: #121C18 !important;
+  color: #5ED29C !important;
+}
+
+/* Compositor-only pulsing radar effects */
 @keyframes ring-pulse {
   0% {
     transform: scale(0.9);
@@ -113,6 +196,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .aegis-glass-float {
+    animation: none;
+    transform: translateY(-50px);
+  }
+  .aegis-skeleton {
+    animation: none;
+  }
   .pulse-ring-critical,
   .pulse-ring-high {
     animation: none;
