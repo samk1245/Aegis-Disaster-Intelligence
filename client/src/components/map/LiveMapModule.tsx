@@ -11,6 +11,8 @@ import {
   TheaterMode,
 } from '../../types/disaster';
 import { DisasterMap } from './DisasterMap';
+import { PageHeader } from '../common/PageHeader';
+import { ScrollReveal } from '../common/ScrollReveal';
 
 interface LiveMapModuleProps {
   theater: TheaterMode;
@@ -61,91 +63,84 @@ export const LiveMapModule: React.FC<LiveMapModuleProps> = ({
   }, [incidents, searchQuery, typeFilter]);
 
   return (
-    <div className="space-y-4">
-      <div className="p-4 rounded-xl bg-[#0D1412] border border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <MapIcon className="w-4 h-4 text-[#5ED29C]" />
-            <span className="font-jakarta text-[10px] font-bold uppercase tracking-[0.16em] text-[#5ED29C]">
-              GEOSPATIAL SITUATIONAL DISPLAY
-            </span>
-          </div>
-          <h1 className="text-lg font-bold text-[#F4F7F5]">
-            Live Interactive Operations Map
-          </h1>
-          <p className="text-xs text-white/60">
-            Inspect active disaster perimeters, flood-risk contours, shelters, rescue units, evacuation corridors, and Citizen SOS pins.
-          </p>
-        </div>
+    <div className="space-y-5">
+      <PageHeader
+        icon={<MapIcon className="w-3.5 h-3.5" />}
+        eyebrow="GEOSPATIAL SITUATIONAL DISPLAY"
+        title="Live Interactive Operations Map"
+        description="Inspect active disaster perimeters, flood-risk contours, shelters, rescue units, evacuation corridors, and Citizen SOS pins."
+        actions={
+          <>
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-white/45 pointer-events-none" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Filter markers..."
+                className="aegis-input pl-9 pr-3 py-2"
+              />
+            </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 text-white/40" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Filter markers..."
-              className="pl-8 pr-3 py-1.5 rounded-lg bg-[#070B0A] border border-white/10 text-xs text-[#F4F7F5] placeholder-white/40 focus:outline-none focus:border-[#5ED29C]/60"
-            />
-          </div>
+            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#070B0A] border border-white/12 text-xs">
+              <Filter className="w-3.5 h-3.5 text-[#5ED29C]" />
+              <select
+                aria-label="Filter hazard type"
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value as DisasterType | 'all')}
+                className="bg-transparent text-[#F4F7F5] focus:outline-none text-xs cursor-pointer"
+              >
+                <option value="all" className="bg-[#0D1412]">All Hazards</option>
+                <option value="flood" className="bg-[#0D1412]">Flood</option>
+                <option value="cyclone" className="bg-[#0D1412]">Cyclone</option>
+                <option value="earthquake" className="bg-[#0D1412]">Earthquake</option>
+                <option value="wildfire" className="bg-[#0D1412]">Wildfire</option>
+                <option value="landslide" className="bg-[#0D1412]">Landslide</option>
+                <option value="severe_weather" className="bg-[#0D1412]">Severe Weather</option>
+              </select>
+            </div>
 
-          <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#070B0A] border border-white/10 text-xs">
-            <Filter className="w-3.5 h-3.5 text-[#5ED29C]" />
-            <select
-              aria-label="Filter hazard type"
-              value={typeFilter}
-              onChange={(e) => setTypeFilter(e.target.value as DisasterType | 'all')}
-              className="bg-transparent text-[#F4F7F5] focus:outline-none text-xs cursor-pointer"
+            <button
+              type="button"
+              onClick={() => onTheaterChange(theater === 'prayagraj' ? 'global' : 'prayagraj')}
+              className="aegis-btn-secondary px-3.5 py-2 rounded-xl border-[#5ED29C]/35 text-[#5ED29C] text-xs cursor-pointer"
             >
-              <option value="all" className="bg-[#0D1412]">All Hazards</option>
-              <option value="flood" className="bg-[#0D1412]">Flood</option>
-              <option value="cyclone" className="bg-[#0D1412]">Cyclone</option>
-              <option value="earthquake" className="bg-[#0D1412]">Earthquake</option>
-              <option value="wildfire" className="bg-[#0D1412]">Wildfire</option>
-              <option value="landslide" className="bg-[#0D1412]">Landslide</option>
-              <option value="severe_weather" className="bg-[#0D1412]">Severe Weather</option>
-            </select>
-          </div>
+              {theater === 'prayagraj' ? 'Switch to Global' : 'Focus Prayagraj'}
+            </button>
+          </>
+        }
+      />
 
-          <button
-            type="button"
-            onClick={() => onTheaterChange(theater === 'prayagraj' ? 'global' : 'prayagraj')}
-            className="px-3 py-1.5 rounded-lg bg-[#121C18] hover:bg-[#192822] border border-[#5ED29C]/35 text-[#5ED29C] text-xs font-jakarta font-semibold cursor-pointer"
-          >
-            {theater === 'prayagraj' ? 'Switch to Global' : 'Focus Prayagraj'}
-          </button>
+      <ScrollReveal yOffset={20} durationMs={600}>
+        <div className="h-[580px] sm:h-[680px]">
+          <DisasterMap
+            incidents={filteredIncidents}
+            resources={resources}
+            selectedIncident={selectedIncident}
+            onSelectIncident={(inc) => {
+              onSelectIncident(inc);
+              onOpenIncidentModal(inc);
+            }}
+            showRadiusZones={showRadiusZones}
+            onToggleRadiusZones={() => setShowRadiusZones((v) => !v)}
+            showResources={showResources}
+            onToggleResources={() => setShowResources((v) => !v)}
+            theater={theater}
+            floodZones={floodZones}
+            showFloodZones={showFloodZones}
+            onToggleFloodZones={() => setShowFloodZones((v) => !v)}
+            evacuationRoutes={evacuationRoutes}
+            showEvacuationRoutes={showRoutes}
+            onToggleEvacuationRoutes={() => setShowRoutes((v) => !v)}
+            rescueTeams={rescueTeams}
+            showRescueTeams={showRescue}
+            onToggleRescueTeams={() => setShowRescue((v) => !v)}
+            sosReports={sosReports}
+            showSosReports={showSos}
+            onToggleSosReports={() => setShowSos((v) => !v)}
+          />
         </div>
-      </div>
-
-      <div className="h-[580px] sm:h-[680px]">
-        <DisasterMap
-          incidents={filteredIncidents}
-          resources={resources}
-          selectedIncident={selectedIncident}
-          onSelectIncident={(inc) => {
-            onSelectIncident(inc);
-            onOpenIncidentModal(inc);
-          }}
-          showRadiusZones={showRadiusZones}
-          onToggleRadiusZones={() => setShowRadiusZones((v) => !v)}
-          showResources={showResources}
-          onToggleResources={() => setShowResources((v) => !v)}
-          theater={theater}
-          floodZones={floodZones}
-          showFloodZones={showFloodZones}
-          onToggleFloodZones={() => setShowFloodZones((v) => !v)}
-          evacuationRoutes={evacuationRoutes}
-          showEvacuationRoutes={showRoutes}
-          onToggleEvacuationRoutes={() => setShowRoutes((v) => !v)}
-          rescueTeams={rescueTeams}
-          showRescueTeams={showRescue}
-          onToggleRescueTeams={() => setShowRescue((v) => !v)}
-          sosReports={sosReports}
-          showSosReports={showSos}
-          onToggleSosReports={() => setShowSos((v) => !v)}
-        />
-      </div>
+      </ScrollReveal>
     </div>
   );
 };

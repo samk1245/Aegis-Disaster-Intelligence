@@ -2,62 +2,63 @@ import type { Transition, Variants } from 'motion/react';
 
 /**
  * AEGIS Motion System (motion/react)
- * - Strictly compositor-only properties (transform, opacity) for zero-paint jank.
- * - Expo-out deceleration for crisp tactical settle.
- * - Snappy exits (~90-140ms) so operators are never gated by UI lag.
+ * - Compositor-only properties (transform, opacity) for silky 60fps rendering.
+ * - Expo-out deceleration: cubic-bezier(0.16, 1, 0.3, 1) for crisp settle.
+ * - Snappy exits so operators are never slowed down.
  */
+export const AEGIS_EASE_CSS = 'cubic-bezier(0.16, 1, 0.3, 1)';
+
 export const MOTION_DURATIONS = {
-  micro: 0.12,
-  fast: 0.16,
-  base: 0.24,
-  reveal: 0.55,
-  meter: 0.42,
-  exitFast: 0.09,
-  exitBase: 0.13,
+  micro: 0.14,
+  fast: 0.22,
+  base: 0.32,
+  reveal: 0.65,
+  revealSlow: 0.8,
+  meter: 0.55,
+  exitFast: 0.1,
+  exitBase: 0.14,
 } as const;
 
 export const MOTION_EASE = {
-  tactical: [0.19, 1, 0.22, 1] as const,
-  editorial: [0.22, 1, 0.36, 1] as const,
+  tactical: [0.16, 1, 0.3, 1] as const,
+  editorial: [0.16, 1, 0.3, 1] as const,
   exit: [0.32, 0, 0.67, 0] as const,
 } as const;
 
 export const MOTION_SPRINGS: Record<'reticle' | 'panel' | 'toggle', Transition> = {
   reticle: {
     type: 'spring',
-    stiffness: 540,
-    damping: 40,
+    stiffness: 520,
+    damping: 38,
     mass: 0.65,
   },
   panel: {
     type: 'spring',
-    stiffness: 460,
-    damping: 36,
+    stiffness: 440,
+    damping: 35,
     mass: 0.78,
   },
   toggle: {
     type: 'spring',
-    stiffness: 600,
+    stiffness: 580,
     damping: 34,
     mass: 0.5,
   },
 };
 
 export const viewTransitionVariants: Variants = {
-  initial: { opacity: 0, y: 6 },
+  initial: { opacity: 0 },
   animate: {
     opacity: 1,
-    y: 0,
     transition: {
-      duration: MOTION_DURATIONS.base,
+      duration: 0.22,
       ease: MOTION_EASE.tactical,
     },
   },
   exit: {
     opacity: 0,
-    y: -3,
     transition: {
-      duration: MOTION_DURATIONS.exitBase,
+      duration: 0.12,
       ease: MOTION_EASE.exit,
     },
   },
@@ -67,19 +68,20 @@ export const tacticalGridVariants: Variants = {
   initial: {},
   animate: {
     transition: {
-      staggerChildren: 0.04,
-      delayChildren: 0.02,
+      staggerChildren: 0.06,
+      delayChildren: 0.04,
     },
   },
 };
 
 export const tacticalItemVariants: Variants = {
-  initial: { opacity: 0, y: 8 },
+  initial: { opacity: 0, y: 20, scale: 0.98 },
   animate: {
     opacity: 1,
     y: 0,
+    scale: 1,
     transition: {
-      duration: MOTION_DURATIONS.base,
+      duration: 0.52,
       ease: MOTION_EASE.tactical,
     },
   },
@@ -93,7 +95,7 @@ export const tacticalItemVariants: Variants = {
 };
 
 export const feedRowVariants: Variants = {
-  initial: { opacity: 0, x: -5 },
+  initial: { opacity: 0, x: -6 },
   animate: {
     opacity: 1,
     x: 0,
@@ -113,12 +115,12 @@ export const feedRowVariants: Variants = {
 };
 
 export const alertBannerVariants: Variants = {
-  initial: { opacity: 0, y: -5 },
+  initial: { opacity: 0, y: -6 },
   animate: {
     opacity: 1,
     y: 0,
     transition: {
-      duration: MOTION_DURATIONS.base,
+      duration: 0.36,
       ease: MOTION_EASE.tactical,
     },
   },
@@ -133,7 +135,7 @@ export const alertBannerVariants: Variants = {
 };
 
 export const hudSwapVariants: Variants = {
-  initial: { opacity: 0, y: 3 },
+  initial: { opacity: 0, y: 4 },
   animate: {
     opacity: 1,
     y: 0,
@@ -144,7 +146,7 @@ export const hudSwapVariants: Variants = {
   },
   exit: {
     opacity: 0,
-    y: -2,
+    y: -3,
     transition: {
       duration: MOTION_DURATIONS.exitFast,
       ease: MOTION_EASE.exit,
@@ -165,7 +167,7 @@ export const modalBackdropVariants: Variants = {
 };
 
 export const modalPanelVariants: Variants = {
-  initial: { opacity: 0, scale: 0.985, y: 8 },
+  initial: { opacity: 0, scale: 0.98, y: 12 },
   animate: {
     opacity: 1,
     scale: 1,
@@ -174,14 +176,14 @@ export const modalPanelVariants: Variants = {
   },
   exit: {
     opacity: 0,
-    scale: 0.99,
-    y: 4,
+    scale: 0.985,
+    y: 6,
     transition: { duration: MOTION_DURATIONS.exitBase, ease: MOTION_EASE.exit },
   },
 };
 
 export const toastVariants: Variants = {
-  initial: { opacity: 0, y: -8, scale: 0.98 },
+  initial: { opacity: 0, y: -10, scale: 0.97 },
   animate: {
     opacity: 1,
     y: 0,
@@ -197,7 +199,7 @@ export const toastVariants: Variants = {
 };
 
 export const chatMessageVariants: Variants = {
-  initial: { opacity: 0, y: 6 },
+  initial: { opacity: 0, y: 8 },
   animate: {
     opacity: 1,
     y: 0,

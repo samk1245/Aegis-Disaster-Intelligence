@@ -28,19 +28,19 @@ function getStatusPillStyle(status: TelemetryProviderHealth) {
     case 'degraded':
       return {
         dot: 'bg-amber-400',
-        pill: 'bg-amber-950/30 border-amber-500/30 text-amber-300',
+        pill: 'bg-amber-950/35 border-amber-500/35 text-amber-300',
         label: 'DEGRADED',
       };
     case 'offline':
       return {
         dot: 'bg-rose-400',
-        pill: 'bg-rose-950/30 border-rose-500/30 text-rose-300',
+        pill: 'bg-rose-950/35 border-rose-500/35 text-rose-300',
         label: 'OFFLINE',
       };
     default:
       return {
-        dot: 'bg-white/40',
-        pill: 'bg-[#121C18] border-white/10 text-white/55',
+        dot: 'bg-white/45',
+        pill: 'bg-[#121C18] border-white/10 text-white/65',
         label: 'STANDBY',
       };
   }
@@ -66,17 +66,17 @@ export const TelemetryFeedStrip: React.FC<TelemetryFeedStripProps> = ({
       variants={alertBannerVariants}
       initial="initial"
       animate="animate"
-      className="relative overflow-hidden p-3 rounded-xl bg-[#0D1412] border border-white/10 flex flex-col xl:flex-row items-start xl:items-center justify-between gap-2.5"
+      className="aegis-card relative overflow-hidden px-4 py-3.5 flex flex-col xl:flex-row items-start xl:items-center justify-between gap-3"
     >
-      <div className="flex items-center gap-2 text-[11px] font-mono">
+      <div className="flex items-center gap-2.5 text-xs font-mono">
         <span
           className={`w-2 h-2 rounded-full ${isLiveBackend ? 'bg-[#5ED29C]' : 'bg-amber-400'}`}
         />
-        <span className="font-jakarta font-bold uppercase tracking-wider text-[#F4F7F5]">
+        <span className="eyebrow-label text-[#F4F7F5]">
           External Telemetry Mesh
         </span>
         <span className="hidden sm:inline text-white/25">|</span>
-        <span className="hidden sm:inline text-white/55">
+        <span className="hidden sm:inline text-white/65">
           {telemetry?.weatherEngine ||
             (isLiveBackend ? 'Live Feeds Ready' : 'Backend Offline — Local Demo Mode')}
         </span>
@@ -91,10 +91,10 @@ export const TelemetryFeedStrip: React.FC<TelemetryFeedStripProps> = ({
                 <div
                   key={key}
                   title={data.error || `${data.label}: ${data.recordsUpserted} synced`}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-[10px] font-mono transition-colors ${style.pill}`}
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[11px] font-mono transition-colors ${style.pill}`}
                 >
                   {icon}
-                  <span className="font-semibold">{key.toUpperCase()}</span>
+                  <span className="font-bold">{key.toUpperCase()}</span>
                   <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`} />
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.span
@@ -107,7 +107,7 @@ export const TelemetryFeedStrip: React.FC<TelemetryFeedStripProps> = ({
                     >
                       <span>{style.label}</span>
                       {data.recordsUpserted > 0 && (
-                        <span className="text-white/50">({data.recordsUpserted})</span>
+                        <span className="text-white/60">({data.recordsUpserted})</span>
                       )}
                     </motion.span>
                   </AnimatePresence>
@@ -116,7 +116,7 @@ export const TelemetryFeedStrip: React.FC<TelemetryFeedStripProps> = ({
             })}
           </div>
         ) : (
-          <span className="text-[10px] font-mono text-amber-300 px-2.5 py-1 rounded-lg bg-amber-950/30 border border-amber-500/30">
+          <span className="text-[11px] font-mono font-semibold text-amber-300 px-3 py-1.5 rounded-xl bg-amber-950/35 border border-amber-500/30">
             DEMO SCENARIO ACTIVE (API OFFLINE)
           </span>
         )}
@@ -125,9 +125,9 @@ export const TelemetryFeedStrip: React.FC<TelemetryFeedStripProps> = ({
           type="button"
           onClick={onForceLiveSync}
           disabled={isSyncing}
-          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#121C18] hover:bg-[#192822] text-[#5ED29C] border border-[#5ED29C]/35 text-[10px] font-jakarta font-bold uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-50"
+          className="aegis-btn-secondary px-3.5 py-1.5 rounded-xl border-[#5ED29C]/35 text-[#5ED29C] text-[11px] uppercase tracking-wider cursor-pointer disabled:opacity-50"
         >
-          <RefreshCw className={`w-3 h-3 ${isSyncing ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
           <span>{isSyncing ? 'Pulling...' : 'Pull Live Feeds'}</span>
         </button>
       </div>

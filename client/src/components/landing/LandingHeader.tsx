@@ -29,6 +29,28 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({ onOpenDashboard })
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // Track active section cleanly via IntersectionObserver (no scroll-frame layout reads)
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            setActiveSection(entry.target.id);
+          }
+        }
+      },
+      { rootMargin: '-30% 0px -55% 0px', threshold: 0.01 }
+    );
+
+    NAV_LINKS.forEach(({ id }) => {
+      const el = document.getElementById(id);
+      if (el) observer.observe(el);
+    });
+
+    return () => observer.disconnect();
+  }, []);
+
   useEffect(() => {
     if (!mobileMenuOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -57,7 +79,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({ onOpenDashboard })
       <header
         className={`fixed top-0 inset-x-0 z-50 transition-all duration-300 ${
           scrolled
-            ? 'bg-[#070B0A]/85 backdrop-blur-md border-b border-white/10 py-3.5'
+            ? 'bg-[#070B0A]/88 backdrop-blur-md border-b border-white/10 py-3.5 shadow-[0_12px_32px_-18px_rgba(0,0,0,0.9)]'
             : 'bg-transparent border-b border-transparent py-5'
         }`}
       >
@@ -82,11 +104,16 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({ onOpenDashboard })
                     e.preventDefault();
                     scrollToSection(item.id);
                   }}
-                  className={`font-jakarta text-[11px] font-semibold tracking-[0.16em] transition-colors duration-200 ${
-                    isActive ? 'text-[#5ED29C]' : 'text-white/75 hover:text-[#5ED29C]'
+                  className={`relative font-jakarta text-xs font-semibold tracking-[0.15em] transition-colors duration-200 py-1 ${
+                    isActive ? 'text-[#5ED29C]' : 'text-white/75 hover:text-[#F4F7F5]'
                   }`}
                 >
                   {item.label}
+                  <span
+                    className={`absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-[#5ED29C] transition-transform duration-300 origin-left ${
+                      isActive ? 'scale-x-100' : 'scale-x-0'
+                    }`}
+                  />
                 </a>
               );
             })}
@@ -97,7 +124,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({ onOpenDashboard })
             <button
               type="button"
               onClick={onOpenDashboard}
-              className="hidden md:inline-flex group items-center gap-2 px-4 py-2 rounded-full bg-[#0D1412]/90 hover:bg-[#5ED29C] text-[#F4F7F5] hover:text-[#070B0A] border border-white/15 hover:border-[#5ED29C] font-jakarta text-[11px] font-semibold tracking-[0.14em] transition-all duration-200 cursor-pointer"
+              className="hidden md:inline-flex group items-center gap-2 px-4 py-2 rounded-full bg-[#0D1412]/90 hover:bg-[#5ED29C] text-[#F4F7F5] hover:text-[#070B0A] border border-white/15 hover:border-[#5ED29C] font-jakarta text-xs font-semibold tracking-[0.12em] transition-all duration-200 cursor-pointer"
             >
               <span>OPEN DASHBOARD</span>
               <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -148,7 +175,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({ onOpenDashboard })
                 <motion.a
                   key={item.id}
                   href={`#${item.id}`}
-                  initial={{ opacity: 0, y: 12 }}
+                  initial={{ opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{
                     delay: 0.05 + idx * 0.05,
@@ -159,7 +186,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({ onOpenDashboard })
                     e.preventDefault();
                     scrollToSection(item.id);
                   }}
-                  className="text-2xl font-bold tracking-[0.06em] text-[#F4F7F5] hover:text-[#5ED29C] transition-colors py-1 border-b border-white/10 flex items-center justify-between"
+                  className="text-2xl font-extrabold tracking-[-0.02em] text-[#F4F7F5] hover:text-[#5ED29C] transition-colors py-2 border-b border-white/10 flex items-center justify-between"
                 >
                   <span>{item.label}</span>
                   <ArrowRight className="w-4 h-4 text-[#5ED29C]" />
@@ -174,12 +201,12 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({ onOpenDashboard })
                   setMobileMenuOpen(false);
                   onOpenDashboard();
                 }}
-                className="w-full py-3.5 px-6 rounded-full bg-[#5ED29C] hover:bg-[#80E8B5] text-[#070B0A] font-jakarta text-xs font-bold tracking-[0.14em] flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                className="aegis-btn-primary w-full py-3.5 px-6 rounded-full text-xs cursor-pointer"
               >
                 <span>OPEN DASHBOARD</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
-              <p className="font-jakarta text-[11px] text-white/50 text-center">
+              <p className="font-jakarta text-[11px] text-white/60 text-center">
                 AEGIS Emergency Operations • Prayagraj Flood Intelligence
               </p>
             </div>

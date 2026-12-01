@@ -1,7 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { AlertOctagon, CheckCircle2, MapPin, Plus, Send, ShieldAlert } from 'lucide-react';
 import { CitizenSosReport, DisasterType } from '../../types/disaster';
 import { formatTimeAgo } from '../../utils/disasterUtils';
+import { PageHeader } from '../common/PageHeader';
+import { AegisCard } from '../common/AegisCard';
+import { MOTION_DURATIONS, MOTION_EASE, MOTION_SPRINGS } from '../../utils/motionTokens';
 
 interface CitizenSosModuleProps {
   reports: CitizenSosReport[];
@@ -40,6 +44,7 @@ export const CitizenSosModule: React.FC<CitizenSosModuleProps> = ({
   const [statusFilter, setStatusFilter] = useState<'all' | CitizenSosReport['status']>('all');
   const [urgencyFilter, setUrgencyFilter] = useState<'all' | CitizenSosReport['urgency']>('all');
   const [showForm, setShowForm] = useState(false);
+  const instanceId = useId();
 
   // Submission Form
   const [title, setTitle] = useState('');
@@ -91,162 +96,217 @@ export const CitizenSosModule: React.FC<CitizenSosModuleProps> = ({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="p-4 rounded-xl bg-[#0D1412] border border-white/10 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div>
-          <div className="flex flex-wrap items-center gap-2 mb-1">
-            <AlertOctagon className="w-4 h-4 text-rose-400" />
-            <span className="font-jakarta text-[10px] font-bold uppercase tracking-[0.16em] text-[#5ED29C]">
-              CITIZEN SOS &amp; TRIAGE QUEUE
-            </span>
-            <span className="px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 font-mono text-[9px] text-white/70 uppercase">
-              {isLiveBackend ? 'Synced with /api/reports' : 'Local Demo Queue'}
-            </span>
-          </div>
-          <h1 className="text-lg font-bold text-[#F4F7F5]">
-            Citizen Emergency Requests &amp; Verification
-          </h1>
-          <p className="text-xs text-white/60 mt-0.5">
-            Receive georeferenced SOS distress calls, prioritize urgent extractions, and track verification &amp; field resolution.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setShowForm((v) => !v)}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#5ED29C] hover:bg-[#80E8B5] text-[#070B0A] font-jakarta text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer self-start md:self-auto"
-        >
-          <Plus className="w-4 h-4" />
-          <span>{showForm ? 'Close Form' : 'Submit Citizen SOS'}</span>
-        </button>
-      </div>
+    <div className="space-y-5">
+      <PageHeader
+        icon={<AlertOctagon className="w-3.5 h-3.5 text-rose-400" />}
+        eyebrow="CITIZEN SOS & TRIAGE QUEUE"
+        title="Citizen Emergency Requests & Verification"
+        description="Receive georeferenced SOS distress calls, prioritize urgent extractions, and track verification & field resolution."
+        badges={
+          <span className="px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/10 font-mono text-[10px] font-semibold text-white/80 uppercase">
+            {isLiveBackend ? 'Synced with /api/reports' : 'Local Demo Queue'}
+          </span>
+        }
+        actions={
+          <button
+            type="button"
+            onClick={() => setShowForm((v) => !v)}
+            className="aegis-btn-primary px-5 py-2.5 rounded-full text-xs cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{showForm ? 'Close Form' : 'Submit Citizen SOS'}</span>
+          </button>
+        }
+      />
 
       {/* New SOS Submission Drawer */}
-      {showForm && (
-        <form
-          onSubmit={handleSubmit}
-          className="p-4 rounded-xl bg-[#0D1412] border border-[#5ED29C]/35 space-y-3"
-        >
-          <div className="flex items-center gap-2 text-xs font-jakarta font-bold uppercase tracking-wider text-[#5ED29C]">
-            <ShieldAlert className="w-4 h-4" />
-            <span>Log Emergency Request</span>
-          </div>
+      <AnimatePresence initial={false}>
+        {showForm && (
+          <motion.form
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: MOTION_DURATIONS.base, ease: MOTION_EASE.tactical }}
+            onSubmit={handleSubmit}
+            className="aegis-card aegis-card-featured p-5 space-y-4"
+          >
+            <div className="flex items-center gap-2.5">
+              <ShieldAlert className="w-4 h-4 text-[#5ED29C]" />
+              <span className="card-heading text-[#F4F7F5]">Log Emergency Request</span>
+            </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <input
-              type="text"
-              required
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="Emergency summary (e.g. Family trapped on roof)"
-              className="md:col-span-2 px-3 py-2 rounded-lg bg-[#070B0A] border border-white/10 text-xs text-[#F4F7F5] placeholder-white/40 focus:outline-none focus:border-[#5ED29C]/60"
-            />
-            <select
-              aria-label="Urgency"
-              value={urgency}
-              onChange={(e) => setUrgency(e.target.value as CitizenSosReport['urgency'])}
-              className="px-3 py-2 rounded-lg bg-[#070B0A] border border-white/10 text-xs text-[#F4F7F5]"
-            >
-              <option value="critical">Critical Urgency</option>
-              <option value="high">High Urgency</option>
-              <option value="medium">Medium Urgency</option>
-              <option value="low">Low Urgency</option>
-            </select>
-          </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              <div className="md:col-span-2">
+                <label htmlFor="sos-title" className="eyebrow-label text-white/60 block mb-1.5">
+                  Emergency Summary
+                </label>
+                <input
+                  id="sos-title"
+                  type="text"
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g. Family trapped on roof near Daraganj Lane"
+                  className="aegis-input w-full px-3.5 py-2.5"
+                />
+              </div>
+              <div>
+                <label htmlFor="sos-urgency" className="eyebrow-label text-white/60 block mb-1.5">
+                  Urgency Level
+                </label>
+                <select
+                  id="sos-urgency"
+                  aria-label="Urgency"
+                  value={urgency}
+                  onChange={(e) => setUrgency(e.target.value as CitizenSosReport['urgency'])}
+                  className="aegis-input w-full px-3.5 py-2.5"
+                >
+                  <option value="critical">Critical Urgency</option>
+                  <option value="high">High Urgency</option>
+                  <option value="medium">Medium Urgency</option>
+                  <option value="low">Low Urgency</option>
+                </select>
+              </div>
+            </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <select
-              aria-label="Prayagraj sector"
-              value={sectorIndex}
-              onChange={(e) => setSectorIndex(Number(e.target.value))}
-              className="px-3 py-2 rounded-lg bg-[#070B0A] border border-white/10 text-xs text-[#F4F7F5]"
-            >
-              {PRAYAGRAJ_SECTORS.map((sec, idx) => (
-                <option key={sec.name} value={idx}>
-                  {sec.name}
-                </option>
-              ))}
-            </select>
-            <select
-              aria-label="Hazard type"
-              value={incidentType}
-              onChange={(e) => setIncidentType(e.target.value as DisasterType | 'other')}
-              className="px-3 py-2 rounded-lg bg-[#070B0A] border border-white/10 text-xs text-[#F4F7F5]"
-            >
-              <option value="flood">Flood / Inundation</option>
-              <option value="severe_weather">Power / Storm Hazard</option>
-              <option value="landslide">Embankment Collapse</option>
-              <option value="other">Medical / Other</option>
-            </select>
-            <input
-              type="text"
-              value={address}
-              onChange={(e) => setAddress(e.target.value)}
-              placeholder="Landmark / street address"
-              className="px-3 py-2 rounded-lg bg-[#070B0A] border border-white/10 text-xs text-[#F4F7F5] placeholder-white/40"
-            />
-          </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              <div>
+                <label htmlFor="sos-sector" className="eyebrow-label text-white/60 block mb-1.5">
+                  Prayagraj Sector
+                </label>
+                <select
+                  id="sos-sector"
+                  aria-label="Prayagraj sector"
+                  value={sectorIndex}
+                  onChange={(e) => setSectorIndex(Number(e.target.value))}
+                  className="aegis-input w-full px-3.5 py-2.5"
+                >
+                  {PRAYAGRAJ_SECTORS.map((sec, idx) => (
+                    <option key={sec.name} value={idx}>
+                      {sec.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="sos-hazard" className="eyebrow-label text-white/60 block mb-1.5">
+                  Hazard Type
+                </label>
+                <select
+                  id="sos-hazard"
+                  aria-label="Hazard type"
+                  value={incidentType}
+                  onChange={(e) => setIncidentType(e.target.value as DisasterType | 'other')}
+                  className="aegis-input w-full px-3.5 py-2.5"
+                >
+                  <option value="flood">Flood / Inundation</option>
+                  <option value="severe_weather">Power / Storm Hazard</option>
+                  <option value="landslide">Embankment Collapse</option>
+                  <option value="other">Medical / Other</option>
+                </select>
+              </div>
+              <div>
+                <label htmlFor="sos-address" className="eyebrow-label text-white/60 block mb-1.5">
+                  Landmark / Address
+                </label>
+                <input
+                  id="sos-address"
+                  type="text"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  placeholder="Landmark / street address"
+                  className="aegis-input w-full px-3.5 py-2.5"
+                />
+              </div>
+            </div>
 
-          <textarea
-            required
-            rows={2}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Describe water depth, number of stranded people, medical needs..."
-            className="w-full px-3 py-2 rounded-lg bg-[#070B0A] border border-white/10 text-xs text-[#F4F7F5] placeholder-white/40 focus:outline-none focus:border-[#5ED29C]/60"
-          />
+            <div>
+              <label htmlFor="sos-desc" className="eyebrow-label text-white/60 block mb-1.5">
+                Situation Details
+              </label>
+              <textarea
+                id="sos-desc"
+                required
+                rows={2}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Describe water depth, number of stranded people, medical needs..."
+                className="aegis-input w-full px-3.5 py-2.5"
+              />
+            </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center">
-            <input
-              type="text"
-              value={reporterName}
-              onChange={(e) => setReporterName(e.target.value)}
-              placeholder="Reporter name (optional)"
-              className="px-3 py-2 rounded-lg bg-[#070B0A] border border-white/10 text-xs text-[#F4F7F5] placeholder-white/40"
-            />
-            <input
-              type="text"
-              value={reporterContact}
-              onChange={(e) => setReporterContact(e.target.value)}
-              placeholder="Contact phone (optional)"
-              className="px-3 py-2 rounded-lg bg-[#070B0A] border border-white/10 text-xs text-[#F4F7F5] placeholder-white/40"
-            />
-            <button
-              type="submit"
-              disabled={submitting}
-              className="inline-flex items-center justify-center gap-2 py-2 px-4 rounded-lg bg-[#5ED29C] hover:bg-[#80E8B5] text-[#070B0A] font-jakarta text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-50"
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span>{submitting ? 'Sending...' : 'Dispatch SOS Request'}</span>
-            </button>
-          </div>
-        </form>
-      )}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-end">
+              <div>
+                <label htmlFor="sos-name" className="eyebrow-label text-white/60 block mb-1.5">
+                  Reporter Name (Optional)
+                </label>
+                <input
+                  id="sos-name"
+                  type="text"
+                  value={reporterName}
+                  onChange={(e) => setReporterName(e.target.value)}
+                  placeholder="Reporter name"
+                  className="aegis-input w-full px-3.5 py-2.5"
+                />
+              </div>
+              <div>
+                <label htmlFor="sos-phone" className="eyebrow-label text-white/60 block mb-1.5">
+                  Contact Phone (Optional)
+                </label>
+                <input
+                  id="sos-phone"
+                  type="text"
+                  value={reporterContact}
+                  onChange={(e) => setReporterContact(e.target.value)}
+                  placeholder="Contact phone"
+                  className="aegis-input w-full px-3.5 py-2.5"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="aegis-btn-primary py-2.5 px-4 rounded-xl text-xs cursor-pointer disabled:opacity-50"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>{submitting ? 'Sending...' : 'Dispatch SOS Request'}</span>
+              </button>
+            </div>
+          </motion.form>
+        )}
+      </AnimatePresence>
 
       {/* Filters */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1 p-1 rounded-xl bg-[#0D1412] border border-white/10">
-          {(['all', 'unverified', 'verified', 'resolved', 'rejected'] as const).map((st) => (
-            <button
-              key={st}
-              type="button"
-              onClick={() => setStatusFilter(st)}
-              className={`px-3 py-1 rounded-lg text-[11px] font-jakarta uppercase tracking-wider cursor-pointer ${
-                statusFilter === st
-                  ? 'bg-[#5ED29C] text-[#070B0A] font-bold'
-                  : 'text-white/60 hover:text-white'
-              }`}
-            >
-              {st}
-            </button>
-          ))}
+          {(['all', 'unverified', 'verified', 'resolved', 'rejected'] as const).map((st) => {
+            const active = statusFilter === st;
+            return (
+              <button
+                key={st}
+                type="button"
+                onClick={() => setStatusFilter(st)}
+                className={`relative px-3 py-1.5 rounded-lg text-[11px] font-jakarta uppercase tracking-wider cursor-pointer transition-colors ${
+                  active ? 'text-[#070B0A] font-bold' : 'text-white/65 hover:text-white'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId={`sos-status-${instanceId}`}
+                    transition={MOTION_SPRINGS.reticle}
+                    className="absolute inset-0 rounded-lg bg-[#5ED29C] pointer-events-none"
+                  />
+                )}
+                <span className="relative z-10">{st}</span>
+              </button>
+            );
+          })}
         </div>
 
         <select
           aria-label="Filter SOS urgency"
           value={urgencyFilter}
           onChange={(e) => setUrgencyFilter(e.target.value as 'all' | CitizenSosReport['urgency'])}
-          className="px-3 py-1.5 rounded-lg bg-[#0D1412] border border-white/10 text-xs text-[#F4F7F5]"
+          className="aegis-input px-3.5 py-2 cursor-pointer"
         >
           <option value="all">All Priorities</option>
           <option value="critical">Critical</option>
@@ -258,46 +318,50 @@ export const CitizenSosModule: React.FC<CitizenSosModuleProps> = ({
 
       {/* SOS List */}
       {filtered.length === 0 ? (
-        <div className="p-10 rounded-xl bg-[#0D1412] border border-white/10 text-center text-xs text-white/50">
+        <AegisCard className="p-10 text-center secondary-copy">
           No SOS requests match the selected status or priority filter.
-        </div>
+        </AegisCard>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
-          {filtered.map((rep) => (
-            <div
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {filtered.map((rep, idx) => (
+            <AegisCard
               key={rep.id}
-              className="p-4 rounded-xl bg-[#0D1412] border border-white/10 flex flex-col justify-between space-y-3"
+              variant={rep.urgency === 'critical' ? 'featured' : 'default'}
+              interactive
+              reveal
+              revealDelayMs={idx * 60}
+              className="p-5 flex flex-col justify-between space-y-4 h-full"
             >
               <div>
-                <div className="flex items-center justify-between gap-2 mb-2">
-                  <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span
-                      className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
+                      className={`px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase ${
                         rep.urgency === 'critical'
-                          ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                          ? 'bg-rose-500/20 text-rose-300 border border-rose-500/35'
                           : rep.urgency === 'high'
-                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                          : 'bg-[#5ED29C]/15 text-[#5ED29C] border border-[#5ED29C]/30'
+                          ? 'bg-amber-500/20 text-amber-300 border border-amber-500/35'
+                          : 'bg-[#5ED29C]/15 text-[#5ED29C] border border-[#5ED29C]/35'
                       }`}
                     >
                       {rep.urgency}
                     </span>
-                    <span className="font-mono text-[10px] text-white/45">{rep.id}</span>
+                    <span className="font-mono text-[11px] text-white/55">{rep.id}</span>
                     {rep.isDemoScenario && (
-                      <span className="px-1.5 py-0.5 rounded bg-white/[0.05] font-mono text-[9px] text-amber-300 uppercase">
+                      <span className="px-2 py-0.5 rounded bg-white/[0.06] font-mono text-[10px] text-amber-300 uppercase">
                         Demo
                       </span>
                     )}
                   </div>
 
                   <span
-                    className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase font-semibold ${
+                    className={`px-2.5 py-0.5 rounded-md text-[10px] font-mono uppercase font-bold ${
                       rep.status === 'resolved'
                         ? 'bg-[#5ED29C]/15 text-[#5ED29C]'
                         : rep.status === 'verified'
                         ? 'bg-sky-500/15 text-sky-300'
                         : rep.status === 'rejected'
-                        ? 'bg-white/10 text-white/45'
+                        ? 'bg-white/10 text-white/55'
                         : 'bg-amber-500/15 text-amber-300'
                     }`}
                   >
@@ -305,18 +369,18 @@ export const CitizenSosModule: React.FC<CitizenSosModuleProps> = ({
                   </span>
                 </div>
 
-                <h3 className="text-sm font-bold text-[#F4F7F5] mb-1">{rep.title}</h3>
-                <p className="text-xs text-white/65 leading-relaxed mb-2.5">{rep.description}</p>
+                <h3 className="card-heading text-[#F4F7F5] mb-1.5">{rep.title}</h3>
+                <p className="secondary-copy mb-3.5">{rep.description}</p>
 
-                <div className="p-2.5 rounded-lg bg-[#070B0A] border border-white/[0.08] text-[11px] space-y-1">
-                  <div className="flex items-center gap-1.5 text-white/80">
+                <div className="aegis-well p-3 text-xs space-y-1.5">
+                  <div className="flex items-center gap-2 text-white/85 font-medium">
                     <MapPin className="w-3.5 h-3.5 text-[#5ED29C] shrink-0" />
                     <span>
                       {rep.location.name}
                       {rep.location.address ? ` — ${rep.location.address}` : ''}
                     </span>
                   </div>
-                  <div className="flex justify-between font-mono text-[10px] text-white/50">
+                  <div className="flex flex-wrap justify-between gap-2 font-mono text-[11px] text-white/60 tabular-nums">
                     <span>
                       Reporter: {rep.reporterName || 'Anonymous'} ({rep.reporterContact || 'N/A'})
                     </span>
@@ -325,24 +389,25 @@ export const CitizenSosModule: React.FC<CitizenSosModuleProps> = ({
                 </div>
               </div>
 
-              <div className="pt-2.5 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-[10px] text-white/45">
-                  Coords: {rep.location.coordinates[0].toFixed(4)}, {rep.location.coordinates[1].toFixed(4)}
+              <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
+                <span className="font-mono text-[11px] text-white/55 tabular-nums">
+                  Coords: {rep.location.coordinates[0].toFixed(4)},{' '}
+                  {rep.location.coordinates[1].toFixed(4)}
                 </span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   {rep.status === 'unverified' && (
                     <>
                       <button
                         type="button"
                         onClick={() => onUpdateStatus(rep.id, 'verified')}
-                        className="px-2.5 py-1 rounded-lg bg-[#5ED29C] hover:bg-[#80E8B5] text-[#070B0A] font-jakarta text-[11px] font-bold cursor-pointer"
+                        className="aegis-btn-primary px-3 py-1.5 rounded-xl text-[11px] cursor-pointer"
                       >
                         Verify &amp; Queue
                       </button>
                       <button
                         type="button"
                         onClick={() => onUpdateStatus(rep.id, 'rejected')}
-                        className="px-2.5 py-1 rounded-lg bg-[#121C18] hover:bg-rose-950/50 border border-white/10 hover:border-rose-500/35 text-[11px] text-white/65 hover:text-rose-300 font-semibold cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-[#121C18] hover:bg-rose-950/50 border border-white/10 hover:border-rose-500/35 text-[11px] text-white/75 hover:text-rose-300 font-semibold transition-colors cursor-pointer"
                       >
                         Reject
                       </button>
@@ -352,15 +417,15 @@ export const CitizenSosModule: React.FC<CitizenSosModuleProps> = ({
                     <button
                       type="button"
                       onClick={() => onUpdateStatus(rep.id, 'resolved')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#121C18] hover:bg-white/10 border border-white/10 text-[11px] text-[#5ED29C] font-semibold cursor-pointer"
+                      className="aegis-btn-secondary px-3 py-1.5 rounded-xl text-[11px] text-[#5ED29C] cursor-pointer"
                     >
-                      <CheckCircle2 className="w-3 h-3" />
-                      Resolve
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>Resolve</span>
                     </button>
                   )}
                 </div>
               </div>
-            </div>
+            </AegisCard>
           ))}
         </div>
       )}

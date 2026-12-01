@@ -213,6 +213,7 @@ export const App: React.FC = () => {
   const handleSelectModule = useCallback((mod: DashboardModule) => {
     setActiveModule(mod);
     window.location.hash = `#/dashboard/${mod}`;
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
   // Backend Synchronization
@@ -586,7 +587,7 @@ export const App: React.FC = () => {
               )}
             </AnimatePresence>
 
-            <main className="flex-1 p-3.5 sm:p-5 overflow-y-auto">
+            <main className="flex-1 p-4 sm:p-6 lg:p-7 max-w-[1640px] w-full mx-auto">
               {isInitialLoading ? (
                 <div className="space-y-4">
                   <SkeletonBlock className="h-24 w-full rounded-xl" />

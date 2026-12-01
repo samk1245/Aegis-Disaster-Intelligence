@@ -9,11 +9,40 @@ import {
   MOTION_EASE,
   MOTION_SPRINGS,
 } from '../../utils/motionTokens';
+import { AegisCard } from '../common/AegisCard';
+import { useScrollReveal } from '../../hooks/useScrollReveal';
 
 interface ResourceDirectoryProps {
   resources: EmergencyResource[];
   onNotify?: (message: string) => void;
 }
+
+const OccupancyMeter: React.FC<{
+  percent: number;
+  isFull: boolean;
+  isNearCapacity: boolean;
+}> = ({ percent, isFull, isNearCapacity }) => {
+  const { ref, isVisible, prefersReducedMotion } = useScrollReveal<HTMLDivElement>({
+    threshold: 0.1,
+  });
+
+  return (
+    <div ref={ref} className="w-full h-2 rounded-full bg-[#121C18] overflow-hidden">
+      <motion.div
+        initial={prefersReducedMotion ? false : { scaleX: 0 }}
+        animate={{ scaleX: isVisible ? 1 : 0 }}
+        transition={{
+          duration: MOTION_DURATIONS.meter,
+          ease: MOTION_EASE.tactical,
+        }}
+        className={`h-full rounded-full origin-left ${
+          isFull ? 'bg-rose-500' : isNearCapacity ? 'bg-amber-400' : 'bg-[#5ED29C]'
+        }`}
+        style={{ width: `${Math.min(percent, 100)}%` }}
+      />
+    </div>
+  );
+};
 
 export const ResourceDirectory: React.FC<ResourceDirectoryProps> = ({ resources, onNotify }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
@@ -35,26 +64,30 @@ export const ResourceDirectory: React.FC<ResourceDirectoryProps> = ({ resources,
 
   return (
     <div className="space-y-4">
-      <div className="p-4 rounded-xl bg-[#0D1412] border border-white/10 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+      <AegisCard
+        variant="featured"
+        reveal
+        className="p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+      >
         <div>
-          <div className="flex items-center gap-2 mb-1">
+          <div className="flex items-center gap-2 mb-1.5">
             <Building2 className="w-4 h-4 text-[#5ED29C]" />
-            <span className="font-jakarta text-[10px] font-bold uppercase tracking-[0.16em] text-[#5ED29C]">
+            <span className="eyebrow-label text-[#5ED29C]">
               SAFE ZONES, SHELTERS &amp; MEDICAL GRID
             </span>
           </div>
-          <h3 className="text-base font-bold text-[#F4F7F5]">
+          <h3 className="section-heading text-[#F4F7F5]">
             Emergency Shelter &amp; Resource Directory
           </h3>
-          <p className="text-xs text-white/60 mt-0.5">
+          <p className="secondary-copy mt-1">
             Real-time occupancy, supply reserves, and hotlines across operational shelters and trauma centers.
           </p>
         </div>
 
-        <span className="px-3 py-1.5 rounded-lg bg-[#121C18] border border-[#5ED29C]/30 text-[#5ED29C] font-mono text-xs font-semibold tabular-nums">
+        <span className="px-3.5 py-2 rounded-xl bg-[#121C18] border border-[#5ED29C]/35 text-[#5ED29C] font-mono text-xs font-bold tabular-nums shrink-0">
           {resources.length} MONITORED ASSETS
         </span>
-      </div>
+      </AegisCard>
 
       {/* Filters & Search */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
@@ -67,7 +100,7 @@ export const ResourceDirectory: React.FC<ResourceDirectoryProps> = ({ resources,
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
                 className={`relative px-3 py-1.5 rounded-lg text-[11px] font-jakarta uppercase tracking-wider transition-colors cursor-pointer ${
-                  active ? 'text-[#070B0A] font-bold' : 'text-white/60 hover:text-white'
+                  active ? 'text-[#070B0A] font-bold' : 'text-white/65 hover:text-white'
                 }`}
               >
                 {active && (
@@ -86,19 +119,19 @@ export const ResourceDirectory: React.FC<ResourceDirectoryProps> = ({ resources,
         </div>
 
         <div className="relative w-full sm:w-72">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-white/40" />
+          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-white/45 pointer-events-none" />
           <input
             type="text"
             placeholder="Search facility, sector, service..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-9 pr-3 py-1.5 rounded-lg bg-[#0D1412] border border-white/10 text-xs text-[#F4F7F5] placeholder-white/40 focus:outline-none focus:border-[#5ED29C]/60 transition-colors"
+            className="aegis-input w-full pl-9 pr-3 py-2"
           />
         </div>
       </div>
 
       {/* Resource Cards Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         <AnimatePresence mode="popLayout" initial={false}>
           {filtered.length === 0 ? (
             <motion.div
@@ -107,7 +140,7 @@ export const ResourceDirectory: React.FC<ResourceDirectoryProps> = ({ resources,
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: MOTION_DURATIONS.fast, ease: MOTION_EASE.tactical }}
-              className="col-span-full flex flex-col items-center justify-center py-12 text-center text-white/50 rounded-xl bg-[#0D1412] border border-white/10"
+              className="aegis-card col-span-full flex flex-col items-center justify-center py-12 text-center text-white/60"
             >
               <Filter className="w-8 h-8 mb-2 stroke-1" />
               <p className="text-xs font-mono">No facilities match current filter criteria</p>
@@ -128,28 +161,28 @@ export const ResourceDirectory: React.FC<ResourceDirectoryProps> = ({ resources,
                   animate="animate"
                   exit="exit"
                   transition={MOTION_SPRINGS.panel}
-                  className="p-4 rounded-xl bg-[#0D1412] border border-white/10 hover:border-[#5ED29C]/40 transition-all flex flex-col justify-between"
+                  className="aegis-card aegis-card-interactive p-5 flex flex-col justify-between"
                 >
                   <div>
-                    <div className="flex items-center justify-between gap-2 mb-2">
-                      <div className="flex items-center gap-1.5 font-mono text-[11px] font-semibold text-[#5ED29C]">
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold text-[#5ED29C]">
                         <span>{catMeta.icon}</span>
                         <span>{catMeta.label}</span>
                       </div>
 
                       <div className="flex items-center gap-1.5">
                         {res.isDemoScenario && (
-                          <span className="px-1.5 py-0.5 rounded bg-white/[0.05] text-[9px] font-mono text-amber-300 uppercase">
+                          <span className="px-2 py-0.5 rounded bg-white/[0.06] text-[10px] font-mono text-amber-300 uppercase">
                             Demo
                           </span>
                         )}
                         <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase ${
                             isFull
-                              ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                              ? 'bg-rose-500/20 text-rose-300 border border-rose-500/35'
                               : isNearCapacity
-                              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                              : 'bg-[#5ED29C]/15 text-[#5ED29C] border border-[#5ED29C]/30'
+                              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/35'
+                              : 'bg-[#5ED29C]/15 text-[#5ED29C] border border-[#5ED29C]/35'
                           }`}
                         >
                           {isFull ? 'Full' : isNearCapacity ? 'Near Cap' : 'Open'}
@@ -157,51 +190,35 @@ export const ResourceDirectory: React.FC<ResourceDirectoryProps> = ({ resources,
                       </div>
                     </div>
 
-                    <h4 className="text-sm font-bold text-[#F4F7F5] mb-1">{res.name}</h4>
+                    <h4 className="card-heading text-[#F4F7F5] mb-1.5">{res.name}</h4>
 
-                    <div className="flex items-start gap-1.5 text-xs text-white/55 mb-3">
-                      <MapPin className="w-3.5 h-3.5 text-[#5ED29C]/70 shrink-0 mt-0.5" />
+                    <div className="flex items-start gap-1.5 secondary-copy mb-4">
+                      <MapPin className="w-3.5 h-3.5 text-[#5ED29C]/75 shrink-0 mt-0.5" />
                       <span>{res.location.address}</span>
                     </div>
 
-                    <div className="mb-3 p-2.5 rounded-lg bg-[#070B0A] border border-white/10 text-xs font-mono tabular-nums">
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-white/50">OCCUPANCY:</span>
+                    <div className="aegis-well mb-3.5 p-3 text-xs font-mono tabular-nums">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="eyebrow-label text-white/55">OCCUPANCY</span>
                         <span className="font-bold text-[#F4F7F5]">
                           {res.capacity.current} / {res.capacity.max} ({occupancyPercent}%)
                         </span>
                       </div>
-                      <div className="w-full h-1.5 rounded-full bg-[#121C18] overflow-hidden">
-                        <motion.div
-                          initial={{ scaleX: 0 }}
-                          animate={{ scaleX: 1 }}
-                          transition={{
-                            duration: MOTION_DURATIONS.meter,
-                            ease: MOTION_EASE.tactical,
-                          }}
-                          className={`h-full rounded-full origin-left ${
-                            isFull
-                              ? 'bg-rose-500'
-                              : isNearCapacity
-                              ? 'bg-amber-400'
-                              : 'bg-[#5ED29C]'
-                          }`}
-                          style={{ width: `${Math.min(occupancyPercent, 100)}%` }}
-                        />
-                      </div>
+                      <OccupancyMeter
+                        percent={occupancyPercent}
+                        isFull={isFull}
+                        isNearCapacity={isNearCapacity}
+                      />
                     </div>
 
-                    <div className="mb-3">
-                      <div className="text-[10px] font-mono text-white/45 uppercase tracking-wider mb-1">
-                        Supply Reserves
-                      </div>
-                      <div className="grid grid-cols-3 gap-1.5 text-[10px] font-mono text-center">
+                    <div className="mb-3.5">
+                      <div className="eyebrow-label text-white/55 mb-1.5">Supply Reserves</div>
+                      <div className="grid grid-cols-3 gap-2 text-[11px] font-mono text-center">
                         {(['medical', 'rations', 'water'] as const).map((supply) => (
-                          <div
-                            key={supply}
-                            className="p-1.5 rounded bg-[#121C18] border border-white/[0.08]"
-                          >
-                            <span className="text-white/45 block uppercase">{supply}</span>
+                          <div key={supply} className="aegis-well-elevated p-2">
+                            <span className="text-white/55 block text-[10px] uppercase">
+                              {supply}
+                            </span>
                             <span
                               className={
                                 res.supplyStock[supply] === 'adequate'
@@ -216,11 +233,11 @@ export const ResourceDirectory: React.FC<ResourceDirectoryProps> = ({ resources,
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap gap-1 mb-3">
+                    <div className="flex flex-wrap gap-1.5 mb-4">
                       {res.services.map((serv, i) => (
                         <span
                           key={i}
-                          className="px-2 py-0.5 rounded text-[10px] bg-[#121C18] text-white/75 border border-white/[0.08]"
+                          className="px-2 py-0.5 rounded-md text-[11px] bg-[#121C18] text-white/80 border border-white/[0.08]"
                         >
                           {serv}
                         </span>
@@ -228,9 +245,10 @@ export const ResourceDirectory: React.FC<ResourceDirectoryProps> = ({ resources,
                     </div>
                   </div>
 
-                  <div className="pt-2.5 border-t border-white/10 flex items-center justify-between text-xs font-mono tabular-nums">
-                    <div className="text-white/55">
-                      Hotline: <strong className="text-[#5ED29C]">{res.contact.emergencyHotline}</strong>
+                  <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs font-mono tabular-nums">
+                    <div className="text-white/65">
+                      Hotline:{' '}
+                      <strong className="text-[#5ED29C]">{res.contact.emergencyHotline}</strong>
                     </div>
 
                     <button
@@ -239,9 +257,9 @@ export const ResourceDirectory: React.FC<ResourceDirectoryProps> = ({ resources,
                         const msg = `Dispatch contact logged for ${res.name} (${res.contact.phone} • Hotline ${res.contact.emergencyHotline})`;
                         onNotify?.(msg);
                       }}
-                      className="px-3 py-1 rounded-lg bg-[#121C18] hover:bg-[#5ED29C] text-[#F4F7F5] hover:text-[#070B0A] border border-white/10 hover:border-[#5ED29C] text-xs font-jakarta font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
+                      className="aegis-btn-secondary px-3 py-1.5 rounded-xl text-xs cursor-pointer"
                     >
-                      <Phone className="w-3 h-3" />
+                      <Phone className="w-3 h-3 text-[#5ED29C]" />
                       <span>Call Desk</span>
                     </button>
                   </div>

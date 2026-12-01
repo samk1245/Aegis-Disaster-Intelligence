@@ -45,6 +45,13 @@ export default {
         serif: ['"Instrument Serif"', 'Georgia', 'serif'],
         mono: ['"JetBrains Mono"', 'Menlo', 'Consolas', 'monospace'],
       },
+      borderRadius: {
+        card: '1rem',
+        well: '0.75rem',
+      },
+      transitionTimingFunction: {
+        aegis: 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
       animation: {
         'pulse-fast': 'pulse 1.2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
         'radar-sweep': 'radar 4s linear infinite',

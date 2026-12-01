@@ -139,21 +139,21 @@ export const AiIntelligencePreview: React.FC<AiIntelligencePreviewProps> = ({ on
 
   const content = (
     <div className="space-y-4">
-      <div className="p-4 rounded-xl bg-[#121C18] border border-[#5ED29C]/25 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div className="aegis-well-elevated p-4 border-[#5ED29C]/25 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <BrainCircuit className="w-4 h-4 text-[#5ED29C]" />
-            <span className="font-jakarta text-[10px] font-bold uppercase tracking-[0.16em] text-[#5ED29C]">
+            <span className="eyebrow-label text-[#5ED29C]">
               AEGIS PREPAREDNESS COPILOT (DEMO ENGINE)
             </span>
           </div>
-          <h2 className="text-base sm:text-lg font-bold text-[#F4F7F5]">
+          <h2 className="card-heading text-[#F4F7F5]">
             Emergency Response &amp; Evacuation Protocol Assistant
           </h2>
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#070B0A] border border-white/10 text-[#5ED29C] font-mono text-[11px]">
+          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#070B0A] border border-white/10 text-[#5ED29C] font-mono text-[11px] font-bold">
             <Cpu className="w-3.5 h-3.5" />
             <span>ASSISTANT READY</span>
           </div>
@@ -162,7 +162,7 @@ export const AiIntelligencePreview: React.FC<AiIntelligencePreviewProps> = ({ on
               type="button"
               onClick={onClose}
               aria-label="Close AI Copilot"
-              className="p-2 rounded-lg bg-[#070B0A] border border-white/10 text-white/70 hover:text-white cursor-pointer"
+              className="p-2 rounded-xl bg-[#070B0A] border border-white/10 text-white/75 hover:text-white cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -172,18 +172,18 @@ export const AiIntelligencePreview: React.FC<AiIntelligencePreviewProps> = ({ on
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
         <div className="lg:col-span-1 space-y-3">
-          <div className="p-3.5 rounded-xl bg-[#070B0A] border border-white/10">
-            <div className="text-[11px] font-jakarta uppercase text-white/55 font-bold mb-2 flex items-center gap-1.5">
+          <div className="aegis-well p-4">
+            <div className="eyebrow-label text-white/65 mb-2.5 flex items-center gap-1.5">
               <Terminal className="w-3.5 h-3.5 text-[#5ED29C]" />
               Quick Scenarios
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               {quickPrompts.map((prompt, i) => (
                 <button
                   key={i}
                   type="button"
                   onClick={() => handleSend(prompt)}
-                  className="w-full text-left p-2 rounded-lg bg-[#0D1412] hover:bg-[#121C18] border border-white/10 hover:border-[#5ED29C]/40 text-xs text-white/80 hover:text-[#F4F7F5] transition-colors cursor-pointer"
+                  className="w-full text-left p-2.5 rounded-xl bg-[#0D1412] hover:bg-[#121C18] border border-white/10 hover:border-[#5ED29C]/45 text-xs font-medium text-white/85 hover:text-[#F4F7F5] transition-colors cursor-pointer"
                 >
                   {prompt}
                 </button>
@@ -191,12 +191,12 @@ export const AiIntelligencePreview: React.FC<AiIntelligencePreviewProps> = ({ on
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-[#070B0A] border border-white/10 text-xs">
-            <div className="text-[11px] font-jakarta uppercase text-[#5ED29C] font-bold mb-2 flex items-center gap-1.5">
+          <div className="aegis-well p-4 text-xs">
+            <div className="eyebrow-label text-[#5ED29C] mb-2.5 flex items-center gap-1.5">
               <ShieldCheck className="w-3.5 h-3.5" />
               Flood Field Rules
             </div>
-            <ul className="space-y-2 text-white/65 text-[11px]">
+            <ul className="space-y-2 text-white/70 text-xs leading-relaxed">
               <li>1. Never drive or walk across moving floodwater of unknown depth.</li>
               <li>2. Relocate early before arterial approach ramps submerge.</li>
               <li>3. Keep physical emergency contacts and offline ward maps ready.</li>
@@ -204,7 +204,7 @@ export const AiIntelligencePreview: React.FC<AiIntelligencePreviewProps> = ({ on
           </div>
         </div>
 
-        <div className="lg:col-span-3 flex flex-col h-[460px] rounded-xl bg-[#070B0A] border border-white/10 overflow-hidden">
+        <div className="lg:col-span-3 flex flex-col h-[460px] aegis-well overflow-hidden">
           <div className="flex-1 p-4 overflow-y-auto space-y-3.5">
             <AnimatePresence initial={false}>
               {messages.map((msg) => (
@@ -218,7 +218,7 @@ export const AiIntelligencePreview: React.FC<AiIntelligencePreviewProps> = ({ on
                   }`}
                 >
                   <div
-                    className={`w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-xs ${
+                    className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-xs ${
                       msg.sender === 'ai'
                         ? 'bg-[#5ED29C] text-[#070B0A]'
                         : 'bg-[#121C18] border border-white/15 text-[#F4F7F5]'
@@ -232,7 +232,7 @@ export const AiIntelligencePreview: React.FC<AiIntelligencePreviewProps> = ({ on
                   </div>
 
                   <div
-                    className={`p-3.5 rounded-xl text-xs sm:text-sm leading-relaxed ${
+                    className={`p-4 rounded-2xl text-[13px] sm:text-sm leading-relaxed ${
                       msg.sender === 'ai'
                         ? 'bg-[#0D1412] border border-white/10 text-[#F4F7F5]'
                         : 'bg-[#121C18] border border-[#5ED29C]/35 text-[#F4F7F5]'
@@ -242,11 +242,11 @@ export const AiIntelligencePreview: React.FC<AiIntelligencePreviewProps> = ({ on
 
                     {msg.checklist && msg.checklist.length > 0 && (
                       <div className="mt-3 pt-3 border-t border-white/10">
-                        <span className="text-[11px] font-jakarta font-bold uppercase text-[#5ED29C] mb-2 flex items-center gap-1">
+                        <span className="eyebrow-label text-[#5ED29C] mb-2 flex items-center gap-1.5">
                           <CheckSquare className="w-3.5 h-3.5" />
                           Recommended Action Checklist
                         </span>
-                        <ul className="space-y-1.5 text-xs text-white/75">
+                        <ul className="space-y-1.5 text-xs text-white/80">
                           {msg.checklist.map((item, idx) => (
                             <motion.li
                               key={idx}
@@ -267,7 +267,7 @@ export const AiIntelligencePreview: React.FC<AiIntelligencePreviewProps> = ({ on
                       </div>
                     )}
 
-                    <span className="block text-[10px] font-mono text-white/40 mt-2 text-right tabular-nums">
+                    <span className="block text-[10px] font-mono text-white/50 mt-2 text-right tabular-nums">
                       {msg.timestamp}
                     </span>
                   </div>
@@ -283,20 +283,20 @@ export const AiIntelligencePreview: React.FC<AiIntelligencePreviewProps> = ({ on
             <div ref={messagesEndRef} />
           </div>
 
-          <div className="p-3 border-t border-white/10 bg-[#0D1412] flex items-center gap-2">
+          <div className="p-3.5 border-t border-white/10 bg-[#0D1412] flex items-center gap-2.5">
             <input
               type="text"
               placeholder="Ask about flood evacuation routes, shelter prep, water safety..."
               value={inputVal}
               onChange={(e) => setInputVal(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-              className="flex-1 px-3.5 py-2 rounded-lg bg-[#070B0A] border border-white/10 text-xs sm:text-sm text-[#F4F7F5] placeholder-white/40 focus:outline-none focus:border-[#5ED29C]/60 transition-colors"
+              className="aegis-input flex-1 px-4 py-2.5"
             />
             <button
               type="button"
               onClick={() => handleSend()}
               disabled={!inputVal.trim() || isTyping}
-              className="px-4 py-2 rounded-lg bg-[#5ED29C] hover:bg-[#80E8B5] disabled:opacity-40 text-[#070B0A] font-jakarta font-bold text-xs sm:text-sm flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="aegis-btn-primary px-5 py-2.5 rounded-xl text-xs cursor-pointer disabled:opacity-40"
             >
               <span>Ask</span>
               <Send className="w-3.5 h-3.5" />
@@ -315,15 +315,18 @@ export const AiIntelligencePreview: React.FC<AiIntelligencePreviewProps> = ({ on
         animate="animate"
         exit="exit"
         onClick={onClose}
-        className="fixed inset-0 z-[1300] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-sm"
+        className="fixed inset-0 z-[1300] flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm"
       >
         <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label="AEGIS Emergency Decision Copilot"
           variants={modalPanelVariants}
           initial="initial"
           animate="animate"
           exit="exit"
           onClick={(e) => e.stopPropagation()}
-          className="w-full max-w-5xl max-h-[90vh] overflow-y-auto p-4 sm:p-6 rounded-2xl bg-[#0D1412] border border-white/15 shadow-2xl"
+          className="aegis-card aegis-card-featured w-full max-w-5xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl"
         >
           {content}
         </motion.div>

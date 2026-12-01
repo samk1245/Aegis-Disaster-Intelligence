@@ -467,7 +467,7 @@ export const DisasterMap: React.FC<DisasterMapProps> = ({
   };
 
   return (
-    <div className="relative isolate z-0 w-full h-full min-h-[420px] rounded-xl overflow-hidden border border-white/10 bg-[#070B0A]">
+    <div className="relative isolate z-0 w-full h-full min-h-[420px] rounded-2xl overflow-hidden border border-white/12 bg-[#070B0A] shadow-[0_18px_40px_-22px_rgba(0,0,0,0.9)]">
       <div ref={mapContainerRef} className="w-full h-full" />
 
       {/* Top HUD */}
