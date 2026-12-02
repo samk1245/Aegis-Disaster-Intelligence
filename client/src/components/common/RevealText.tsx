@@ -13,7 +13,8 @@ interface RevealTextProps {
   segments?: TextSegment[];
   children?: React.ReactNode;
   className?: string;
-  mode?: 'words' | 'line' | 'sharp';
+  mode?: 'words' | 'chars' | 'line' | 'sharp';
+  direction?: 'up' | 'left' | 'right';
   delayMs?: number;
   staggerMs?: number;
   durationMs?: number;
@@ -21,8 +22,9 @@ interface RevealTextProps {
 
 /**
  * Progressive typography reveal component.
+ * - 'chars': Letter-by-letter masked reveal with crisp expo-out deceleration.
  * - 'words': Masked slide-up word-by-word reveal with crisp expo-out deceleration.
- * - 'line': Single-block clip-path + vertical rise + subtle scale-up reveal.
+ * - 'line': Single-block clip-path + directional rise/slide + subtle scale-up reveal.
  * - 'sharp': Gentle blur-to-sharp + scale-up reveal on entrance (runs once, never per-scroll).
  */
 export const RevealText: React.FC<RevealTextProps> = ({
@@ -32,6 +34,7 @@ export const RevealText: React.FC<RevealTextProps> = ({
   children,
   className = '',
   mode = 'line',
+  direction = 'up',
   delayMs = 0,
   staggerMs = 42,
   durationMs = 680,
@@ -75,6 +78,50 @@ export const RevealText: React.FC<RevealTextProps> = ({
               </span>
             ))
           : text ?? children}
+      </Component>
+    );
+  }
+
+  if (mode === 'chars' && wordTokens) {
+    let charIdx = 0;
+    return (
+      <Component ref={ref} className={className}>
+        {wordTokens.map((tok, wIdx) => {
+          if (/^\s+$/.test(tok.word)) {
+            return <React.Fragment key={wIdx}>{tok.word}</React.Fragment>;
+          }
+          const chars = Array.from(tok.word);
+          return (
+            <span key={wIdx} className="inline-block whitespace-nowrap">
+              {chars.map((ch, cIdx) => {
+                const idx = charIdx++;
+                const charDelay = delayMs + Math.min(idx * staggerMs, 640);
+                return (
+                  <span
+                    key={cIdx}
+                    className="inline-block overflow-hidden align-bottom pb-[0.08em] -mb-[0.08em]"
+                  >
+                    <span
+                      className={`inline-block ${tok.className || ''}`}
+                      style={{
+                        transitionProperty: 'opacity, transform',
+                        transitionDuration: `${durationMs}ms`,
+                        transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
+                        transitionDelay: isVisible ? `${charDelay}ms` : '0ms',
+                        transform: isVisible
+                          ? 'translate3d(0, 0, 0)'
+                          : 'translate3d(0, 112%, 0)',
+                        opacity: isVisible ? 1 : 0,
+                      }}
+                    >
+                      {ch}
+                    </span>
+                  </span>
+                );
+              })}
+            </span>
+          );
+        })}
       </Component>
     );
   }
@@ -124,6 +171,13 @@ export const RevealText: React.FC<RevealTextProps> = ({
       ))
     : text ?? children;
 
+  const hiddenOffset =
+    direction === 'left'
+      ? 'translate3d(-32px, 0, 0)'
+      : direction === 'right'
+      ? 'translate3d(32px, 0, 0)'
+      : 'translate3d(0, 20px, 0)';
+
   if (mode === 'sharp') {
     return (
       <Component
@@ -136,7 +190,7 @@ export const RevealText: React.FC<RevealTextProps> = ({
           transitionDelay: isVisible ? `${delayMs}ms` : '0ms',
           transform: isVisible
             ? 'translate3d(0, 0, 0) scale(1)'
-            : 'translate3d(0, 18px, 0) scale(0.985)',
+            : `${hiddenOffset} scale(0.985)`,
           opacity: isVisible ? 1 : 0,
           filter: isVisible ? 'blur(0px)' : 'blur(4px)',
         }}
@@ -146,7 +200,7 @@ export const RevealText: React.FC<RevealTextProps> = ({
     );
   }
 
-  // Default 'line' reveal: crisp clip-path + vertical rise + subtle scale
+  // Default 'line' reveal: crisp clip-path + directional rise + subtle scale
   return (
     <Component
       ref={ref}
@@ -158,7 +212,7 @@ export const RevealText: React.FC<RevealTextProps> = ({
         transitionDelay: isVisible ? `${delayMs}ms` : '0ms',
         transform: isVisible
           ? 'translate3d(0, 0, 0) scale(1)'
-          : 'translate3d(0, 20px, 0) scale(0.985)',
+          : `${hiddenOffset} scale(0.985)`,
         opacity: isVisible ? 1 : 0,
         clipPath: isVisible ? 'inset(0 0 0% 0)' : 'inset(0 0 28% 0)',
       }}

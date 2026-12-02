@@ -260,9 +260,23 @@ export interface RescueTeam {
   assets: string;
   status: 'deployed' | 'en_route' | 'standby' | 'resupply';
   assignedSector: string;
+  assignedIncidentId?: string;
+  assignedIncidentTitle?: string;
+  responseProgress: number; // 0 - 100
   coordinates: [number, number];
   etaMinutes?: number;
   lastCheckIn: string;
+}
+
+export interface AegisNotification {
+  id: string;
+  category: 'alert' | 'risk' | 'sos' | 'rescue';
+  title: string;
+  detail: string;
+  timestamp: string;
+  severity: 'critical' | 'warning' | 'info';
+  targetModule: DashboardModule;
+  originLabel: string;
 }
 
 export interface CitizenSosReport {

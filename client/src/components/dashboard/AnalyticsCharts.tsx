@@ -125,19 +125,19 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ incidents = []
                     <stop offset="95%" stopColor="#f43f5e" stopOpacity={0.0} />
                   </linearGradient>
                   <linearGradient id="callsGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#5ED29C" stopOpacity={0.3} />
+                    <stop offset="5%" stopColor="#53D9D0" stopOpacity={0.32} />
                     <stop offset="95%" stopColor="#5ED29C" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
                 <XAxis
                   dataKey="time"
                   stroke="rgba(255,255,255,0.22)"
-                  tick={{ fontSize: 11, fill: 'rgba(255,255,255,0.65)' }}
+                  tick={{ fontSize: 11, fill: '#A5B3AC' }}
                   tickLine={false}
                 />
                 <YAxis
                   stroke="rgba(255,255,255,0.22)"
-                  tick={{ fontSize: 11, fill: 'rgba(255,255,255,0.65)' }}
+                  tick={{ fontSize: 11, fill: '#A5B3AC' }}
                   tickLine={false}
                 />
                 <Tooltip content={<CustomAreaTooltip />} />
@@ -155,8 +155,8 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ incidents = []
                 <Area
                   type="monotone"
                   dataKey="emergencyCalls"
-                  stroke="#5ED29C"
-                  strokeWidth={1.85}
+                  stroke="#53D9D0"
+                  strokeWidth={2}
                   strokeDasharray="4 4"
                   fillOpacity={1}
                   fill="url(#callsGradient)"

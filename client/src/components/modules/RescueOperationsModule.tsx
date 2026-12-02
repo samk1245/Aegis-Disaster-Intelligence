@@ -1,15 +1,22 @@
 import React, { useId, useMemo, useState } from 'react';
 import { motion } from 'motion/react';
-import { LifeBuoy, MapPin, Search, Shield, Users } from 'lucide-react';
-import { RescueTeam } from '../../types/disaster';
+import { LifeBuoy, MapPin, Search, Shield, ShieldAlert, Users } from 'lucide-react';
+import { DisasterIncident, RescueTeam } from '../../types/disaster';
 import { PageHeader } from '../common/PageHeader';
 import { AegisCard } from '../common/AegisCard';
 import { AnimatedCounter } from '../common/AnimatedCounter';
-import { MOTION_SPRINGS } from '../../utils/motionTokens';
+import { MOTION_DURATIONS, MOTION_EASE, MOTION_SPRINGS } from '../../utils/motionTokens';
 
 interface RescueOperationsModuleProps {
   teams: RescueTeam[];
-  onUpdateTeam: (teamId: string, status: RescueTeam['status'], assignedSector: string) => void;
+  incidents?: DisasterIncident[];
+  onUpdateTeam: (
+    teamId: string,
+    status: RescueTeam['status'],
+    assignedSector: string,
+    assignedIncidentId?: string,
+    responseProgress?: number
+  ) => void;
 }
 
 const SECTORS = [
@@ -23,6 +30,7 @@ const SECTORS = [
 
 export const RescueOperationsModule: React.FC<RescueOperationsModuleProps> = ({
   teams,
+  incidents = [],
   onUpdateTeam,
 }) => {
   const [statusFilter, setStatusFilter] = useState<'all' | RescueTeam['status']>('all');
@@ -30,6 +38,8 @@ export const RescueOperationsModule: React.FC<RescueOperationsModuleProps> = ({
   const [editingTeamId, setEditingTeamId] = useState<string | null>(null);
   const [draftStatus, setDraftStatus] = useState<RescueTeam['status']>('deployed');
   const [draftSector, setDraftSector] = useState<string>(SECTORS[0]);
+  const [draftIncidentId, setDraftIncidentId] = useState<string>('');
+  const [draftProgress, setDraftProgress] = useState<number>(50);
   const instanceId = useId();
 
   const filteredTeams = useMemo(() => {
@@ -41,22 +51,27 @@ export const RescueOperationsModule: React.FC<RescueOperationsModuleProps> = ({
         t.callsign.toLowerCase().includes(q) ||
         t.agency.toLowerCase().includes(q) ||
         t.assignedSector.toLowerCase().includes(q) ||
+        (t.assignedIncidentTitle || '').toLowerCase().includes(q) ||
         t.specialty.toLowerCase().includes(q);
       return matchStatus && matchQ;
     });
   }, [teams, statusFilter, searchQuery]);
 
   const deployedCount = teams.filter((t) => t.status === 'deployed').length;
+  const enRouteCount = teams.filter((t) => t.status === 'en_route').length;
+  const standbyCount = teams.filter((t) => t.status === 'standby').length;
   const totalPersonnel = teams.reduce((s, t) => s + t.personnelCount, 0);
 
   const startAssign = (team: RescueTeam) => {
     setEditingTeamId(team.id);
     setDraftStatus(team.status);
     setDraftSector(team.assignedSector);
+    setDraftIncidentId(team.assignedIncidentId || incidents[0]?.id || '');
+    setDraftProgress(team.responseProgress ?? 50);
   };
 
   const commitAssign = (teamId: string) => {
-    onUpdateTeam(teamId, draftStatus, draftSector);
+    onUpdateTeam(teamId, draftStatus, draftSector, draftIncidentId || undefined, draftProgress);
     setEditingTeamId(null);
   };
 
@@ -64,21 +79,28 @@ export const RescueOperationsModule: React.FC<RescueOperationsModuleProps> = ({
     <div className="space-y-5">
       <PageHeader
         icon={<LifeBuoy className="w-3.5 h-3.5" />}
-        eyebrow="FIELD COORDINATION & DISPATCH"
-        title="Rescue Teams & Operational Coordination"
-        description="Track NDRF, SDRF, medical, and UAV reconnaissance squads across active flood sectors and reassign missions in real time."
+        eyebrow="RESCUE MANAGEMENT & DISPATCH"
+        title="Rescue Teams, Assignments & Progress"
+        description="Monitor team availability, assign squads to active incidents, and track live field response progress."
         actions={
-          <div className="aegis-well flex items-center gap-5 px-5 py-3 font-mono tabular-nums">
+          <div className="aegis-well flex items-center gap-4 px-5 py-3 font-mono tabular-nums">
             <div>
-              <span className="eyebrow-label text-white/55 block">DEPLOYED</span>
+              <span className="eyebrow-label text-[#A5B3AC] block">DEPLOYED</span>
               <span className="metric-number-compact text-[#5ED29C]">
                 <AnimatedCounter value={deployedCount} />
               </span>
             </div>
             <div className="h-9 w-px bg-white/10" />
             <div>
-              <span className="eyebrow-label text-white/55 block">PERSONNEL</span>
-              <span className="metric-number-compact text-[#F4F7F5]">
+              <span className="eyebrow-label text-[#A5B3AC] block">STANDBY</span>
+              <span className="metric-number-compact text-[#53D9D0]">
+                <AnimatedCounter value={standbyCount + enRouteCount} />
+              </span>
+            </div>
+            <div className="h-9 w-px bg-white/10" />
+            <div>
+              <span className="eyebrow-label text-[#A5B3AC] block">PERSONNEL</span>
+              <span className="metric-number-compact text-[#F5F8F6]">
                 <AnimatedCounter value={totalPersonnel} />
               </span>
             </div>
@@ -97,7 +119,7 @@ export const RescueOperationsModule: React.FC<RescueOperationsModuleProps> = ({
                 type="button"
                 onClick={() => setStatusFilter(st)}
                 className={`relative px-3 py-1.5 rounded-lg text-[11px] font-jakarta uppercase tracking-wider transition-colors cursor-pointer ${
-                  active ? 'text-[#070B0A] font-bold' : 'text-white/65 hover:text-white'
+                  active ? 'text-[#070B0A] font-bold' : 'text-[#A5B3AC] hover:text-white'
                 }`}
               >
                 {active && (
@@ -114,12 +136,12 @@ export const RescueOperationsModule: React.FC<RescueOperationsModuleProps> = ({
         </div>
 
         <div className="relative w-full sm:w-72">
-          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-white/45 pointer-events-none" />
+          <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#A5B3AC] pointer-events-none" />
           <input
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search callsign, agency, sector..."
+            placeholder="Search callsign, incident, sector..."
             className="aegis-input w-full pl-9 pr-3 py-2"
           />
         </div>
@@ -129,6 +151,7 @@ export const RescueOperationsModule: React.FC<RescueOperationsModuleProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         {filteredTeams.map((team, idx) => {
           const isEditing = editingTeamId === team.id;
+          const progress = team.responseProgress ?? 50;
           return (
             <AegisCard
               key={team.id}
@@ -147,9 +170,9 @@ export const RescueOperationsModule: React.FC<RescueOperationsModuleProps> = ({
                   <span
                     className={`px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase ${
                       team.status === 'deployed'
-                        ? 'bg-[#5ED29C]/15 text-[#5ED29C] border border-[#5ED29C]/35'
+                        ? 'bg-[#5ED29C]/15 text-[#9AF0C5] border border-[#5ED29C]/35'
                         : team.status === 'en_route'
-                        ? 'bg-sky-500/15 text-sky-300 border border-sky-500/35'
+                        ? 'bg-[#53D9D0]/15 text-[#53D9D0] border border-[#53D9D0]/35'
                         : 'bg-amber-500/15 text-amber-300 border border-amber-500/35'
                     }`}
                   >
@@ -157,19 +180,42 @@ export const RescueOperationsModule: React.FC<RescueOperationsModuleProps> = ({
                   </span>
                 </div>
 
-                <h3 className="card-heading text-[#F4F7F5] mb-1.5">{team.specialty}</h3>
-                <p className="secondary-copy mb-4">{team.assets}</p>
+                <h3 className="card-heading text-[#F5F8F6] mb-1.5">{team.specialty}</h3>
+                <p className="secondary-copy mb-3.5">{team.assets}</p>
 
-                <div className="aegis-well p-3 space-y-2 text-xs">
-                  <div className="flex items-center gap-2 text-white/85 font-medium">
+                <div className="aegis-well p-3 space-y-2 text-xs mb-3">
+                  <div className="flex items-center gap-2 text-[#F5F8F6]/90 font-medium">
                     <MapPin className="w-3.5 h-3.5 text-[#5ED29C] shrink-0" />
                     <span>{team.assignedSector}</span>
                   </div>
-                  <div className="flex items-center justify-between text-[11px] font-mono text-white/60 tabular-nums">
+                  {team.assignedIncidentTitle && (
+                    <div className="flex items-start gap-2 text-[11px] text-[#53D9D0]">
+                      <ShieldAlert className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                      <span className="line-clamp-1">{team.assignedIncidentTitle}</span>
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between text-[11px] font-mono text-[#A5B3AC] tabular-nums">
                     <span className="flex items-center gap-1">
                       <Users className="w-3.5 h-3.5" /> {team.personnelCount} personnel
                     </span>
                     <span>Check-in: {team.lastCheckIn}</span>
+                  </div>
+                </div>
+
+                {/* Response Progress */}
+                <div className="space-y-1.5 font-mono text-[11px] tabular-nums">
+                  <div className="flex items-center justify-between">
+                    <span className="eyebrow-label text-[#A5B3AC]">Response Progress</span>
+                    <span className="text-[#9AF0C5] font-bold">{progress}%</span>
+                  </div>
+                  <div className="w-full h-2 rounded-full bg-[#10251D] overflow-hidden">
+                    <motion.div
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={{ duration: MOTION_DURATIONS.meter, ease: MOTION_EASE.tactical }}
+                      style={{ width: `${progress}%` }}
+                      className="h-full origin-left rounded-full bg-gradient-to-r from-[#5ED29C] to-[#53D9D0]"
+                    />
                   </div>
                 </div>
               </div>
@@ -177,7 +223,7 @@ export const RescueOperationsModule: React.FC<RescueOperationsModuleProps> = ({
               {isEditing ? (
                 <div className="pt-3 border-t border-white/10 space-y-2.5">
                   <div>
-                    <label className="eyebrow-label text-white/55 block mb-1">Assign Sector</label>
+                    <label className="eyebrow-label text-[#A5B3AC] block mb-1">Assign Sector</label>
                     <select
                       aria-label="Assign sector"
                       value={draftSector}
@@ -191,20 +237,56 @@ export const RescueOperationsModule: React.FC<RescueOperationsModuleProps> = ({
                       ))}
                     </select>
                   </div>
-                  <div>
-                    <label className="eyebrow-label text-white/55 block mb-1">Mission Status</label>
-                    <select
-                      aria-label="Update status"
-                      value={draftStatus}
-                      onChange={(e) => setDraftStatus(e.target.value as RescueTeam['status'])}
-                      className="aegis-input w-full px-3 py-2"
-                    >
-                      <option value="deployed">Deployed</option>
-                      <option value="en_route">En Route</option>
-                      <option value="standby">Standby</option>
-                      <option value="resupply">Resupply</option>
-                    </select>
+
+                  {incidents.length > 0 && (
+                    <div>
+                      <label className="eyebrow-label text-[#A5B3AC] block mb-1">Assigned Incident</label>
+                      <select
+                        aria-label="Assign incident"
+                        value={draftIncidentId}
+                        onChange={(e) => setDraftIncidentId(e.target.value)}
+                        className="aegis-input w-full px-3 py-2"
+                      >
+                        {incidents.map((inc) => (
+                          <option key={inc.id} value={inc.id}>
+                            {inc.title}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="eyebrow-label text-[#A5B3AC] block mb-1">Status</label>
+                      <select
+                        aria-label="Update status"
+                        value={draftStatus}
+                        onChange={(e) => setDraftStatus(e.target.value as RescueTeam['status'])}
+                        className="aegis-input w-full px-3 py-2"
+                      >
+                        <option value="deployed">Deployed</option>
+                        <option value="en_route">En Route</option>
+                        <option value="standby">Standby</option>
+                        <option value="resupply">Resupply</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="eyebrow-label text-[#A5B3AC] block mb-1">
+                        Progress ({draftProgress}%)
+                      </label>
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={5}
+                        value={draftProgress}
+                        onChange={(e) => setDraftProgress(Number(e.target.value))}
+                        className="w-full accent-[#5ED29C] mt-2 cursor-pointer"
+                      />
+                    </div>
                   </div>
+
                   <div className="flex gap-2 pt-1">
                     <button
                       type="button"
@@ -224,7 +306,7 @@ export const RescueOperationsModule: React.FC<RescueOperationsModuleProps> = ({
                 </div>
               ) : (
                 <div className="pt-3 border-t border-white/10 flex items-center justify-between">
-                  <span className="font-mono text-[11px] text-white/55">{team.agency} UNIT</span>
+                  <span className="font-mono text-[11px] text-[#A5B3AC]">{team.agency} UNIT</span>
                   <button
                     type="button"
                     onClick={() => startAssign(team)}

@@ -140,6 +140,7 @@ export const App: React.FC = () => {
 
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isLiveSyncing, setIsLiveSyncing] = useState(false);
+  const [readNotificationIds, setReadNotificationIds] = useState<string[]>([]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -423,11 +424,28 @@ export const App: React.FC = () => {
   const handleUpdateRescueTeam = (
     teamId: string,
     status: RescueTeam['status'],
-    assignedSector: string
+    assignedSector: string,
+    assignedIncidentId?: string,
+    responseProgress?: number
   ) => {
+    const matchedIncident = assignedIncidentId
+      ? activeIncidents.find((i) => i.id === assignedIncidentId)
+      : undefined;
+
     setRescueTeams((prev) =>
       prev.map((t) =>
-        t.id === teamId ? { ...t, status, assignedSector, lastCheckIn: 'Just now' } : t
+        t.id === teamId
+          ? {
+              ...t,
+              status,
+              assignedSector,
+              assignedIncidentId: assignedIncidentId ?? t.assignedIncidentId,
+              assignedIncidentTitle: matchedIncident?.title ?? t.assignedIncidentTitle,
+              responseProgress:
+                typeof responseProgress === 'number' ? responseProgress : t.responseProgress,
+              lastCheckIn: 'Just now',
+            }
+          : t
       )
     );
     const team = rescueTeams.find((t) => t.id === teamId);
@@ -560,9 +578,18 @@ export const App: React.FC = () => {
               }
               onOpenAiAssistant={() => setAiModalOpen(true)}
               alerts={activeAlerts}
+              risks={activeRisks}
+              sosReports={sosReports}
               activityFeed={activityFeed}
               incidents={activeIncidents}
               resources={activeResources}
+              readNotificationIds={readNotificationIds}
+              onMarkNotificationRead={(id) =>
+                setReadNotificationIds((prev) => (prev.includes(id) ? prev : [...prev, id]))
+              }
+              onMarkAllNotificationsRead={(ids) =>
+                setReadNotificationIds((prev) => Array.from(new Set([...prev, ...ids])))
+              }
               onSelectIncidentFromSearch={(inc) => {
                 setSelectedIncident(inc);
                 setModalIncident(inc);
@@ -571,7 +598,7 @@ export const App: React.FC = () => {
               onNavigateModule={handleSelectModule}
             />
 
-            {/* Toast Notification */}
+            {/* Sliding Toast Notification */}
             <AnimatePresence>
               {toastMessage && (
                 <motion.div
@@ -579,10 +606,11 @@ export const App: React.FC = () => {
                   initial="initial"
                   animate="animate"
                   exit="exit"
-                  className="fixed top-16 right-4 z-[1250] flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#0D1412] border border-[#5ED29C]/45 text-[#F4F7F5] text-xs font-mono shadow-2xl max-w-sm"
+                  className="fixed top-20 right-4 z-[1250] overflow-hidden flex items-center gap-2.5 px-4 py-3 rounded-xl bg-[#10251D]/95 backdrop-blur-md border border-[#5ED29C]/45 text-[#F5F8F6] text-xs font-mono shadow-[0_18px_40px_-14px_rgba(83,217,208,0.35)] max-w-sm"
                 >
-                  <CheckCircle2 className="w-4 h-4 text-[#5ED29C] shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-[#53D9D0] shrink-0" />
                   <span>{toastMessage}</span>
+                  <span className="absolute bottom-0 inset-x-0 h-[2px] bg-gradient-to-r from-[#5ED29C] to-[#53D9D0]" />
                 </motion.div>
               )}
             </AnimatePresence>
@@ -685,6 +713,7 @@ export const App: React.FC = () => {
                     {activeModule === 'rescue' && (
                       <RescueOperationsModule
                         teams={rescueTeams}
+                        incidents={activeIncidents}
                         onUpdateTeam={handleUpdateRescueTeam}
                       />
                     )}

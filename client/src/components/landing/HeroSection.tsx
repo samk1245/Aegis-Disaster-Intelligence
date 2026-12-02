@@ -1,12 +1,54 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Hls from 'hls.js';
-import { motion, useReducedMotion } from 'motion/react';
-import { ArrowDown, ArrowRight } from 'lucide-react';
+import {
+  AnimatePresence,
+  motion,
+  useReducedMotion,
+  useScroll,
+  useTransform,
+} from 'motion/react';
+import { ArrowDown, ArrowRight, Radio, ShieldCheck } from 'lucide-react';
 import { MOTION_EASE } from '../../utils/motionTokens';
 import { RevealText } from '../common/RevealText';
 
 const HERO_HLS_STREAM =
   'https://stream.mux.com/tLkHO1qZoaaQOUeVWo8hEBeGQfySP02EPS02BmnNFyXys.m3u8';
+
+const HERO_KINETIC_PHRASES = [
+  'MONITOR DISASTERS.',
+  'PREDICT RISKS.',
+  'SAVE LIVES.',
+  'RESPOND FASTER.',
+] as const;
+
+const HERO_MARQUEE_ITEMS = [
+  'MONITOR DISASTERS',
+  'PREDICT RISKS',
+  'SAVE LIVES',
+  'RESPOND FASTER',
+  'LIVE TELEMETRY MESH',
+  'PRAYAGRAJ BASIN GRID',
+] as const;
+
+const HERO_PARTICLES = [
+  { left: '12%', top: '74%', size: 3, duration: '11s', delay: '0s', color: '#5ED29C' },
+  { left: '22%', top: '38%', size: 2, duration: '13s', delay: '1.2s', color: '#53D9D0' },
+  { left: '34%', top: '66%', size: 2.5, duration: '9.5s', delay: '0.6s', color: '#9AF0C5' },
+  { left: '46%', top: '28%', size: 2, duration: '12s', delay: '2.1s', color: '#5ED29C' },
+  { left: '58%', top: '70%', size: 3, duration: '10.5s', delay: '1.5s', color: '#53D9D0' },
+  { left: '68%', top: '44%', size: 2, duration: '14s', delay: '0.4s', color: '#9AF0C5' },
+  { left: '76%', top: '62%', size: 2.5, duration: '11.5s', delay: '2.8s', color: '#5ED29C' },
+  { left: '86%', top: '34%', size: 3, duration: '12.5s', delay: '0.9s', color: '#53D9D0' },
+  { left: '91%', top: '76%', size: 2, duration: '10s', delay: '1.8s', color: '#9AF0C5' },
+  { left: '28%', top: '84%', size: 2, duration: '12s', delay: '2.4s', color: '#53D9D0' },
+  { left: '63%', top: '20%', size: 2.5, duration: '13.5s', delay: '0.7s', color: '#5ED29C' },
+  { left: '81%', top: '52%', size: 2, duration: '9.8s', delay: '1.9s', color: '#9AF0C5' },
+] as const;
+
+interface TiltState {
+  rotateX: number;
+  rotateY: number;
+}
 
 interface HeroSectionProps {
   onExplore: () => void;
@@ -17,10 +59,31 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   onExplore,
   onOpenDashboard,
 }) => {
+  const sectionRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const [videoReady, setVideoReady] = useState(false);
   const [videoFailed, setVideoFailed] = useState(false);
+  const [phraseIndex, setPhraseIndex] = useState(0);
+  const [cardTilt, setCardTilt] = useState<TiltState>({ rotateX: 0, rotateY: 0 });
+  const [telemetryTilt, setTelemetryTilt] = useState<TiltState>({ rotateX: 0, rotateY: 0 });
   const prefersReducedMotion = useReducedMotion();
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end start'],
+  });
+
+  const bgParallaxY = useTransform(scrollYProgress, [0, 1], ['0%', '18%']);
+  const textParallaxY = useTransform(scrollYProgress, [0, 1], ['0px', '-52px']);
+  const heroOpacity = useTransform(scrollYProgress, [0, 0.85], [1, 0.25]);
+
+  useEffect(() => {
+    if (prefersReducedMotion) return;
+    const timer = window.setInterval(() => {
+      setPhraseIndex((prev) => (prev + 1) % HERO_KINETIC_PHRASES.length);
+    }, 2800);
+    return () => window.clearInterval(timer);
+  }, [prefersReducedMotion]);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -55,7 +118,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
       const playPromise = video.play();
       if (playPromise && typeof playPromise.catch === 'function') {
         playPromise.catch(() => {
-          // Autoplay may be deferred by browser policy; keep fallback calm without throwing
+          // Autoplay may be deferred by browser policy; keep calm ambient fallback
         });
       }
     };
@@ -109,18 +172,36 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     };
   }, [prefersReducedMotion]);
 
+  const handlePointerTilt = (
+    e: React.MouseEvent<HTMLDivElement>,
+    setter: React.Dispatch<React.SetStateAction<TiltState>>
+  ) => {
+    if (prefersReducedMotion) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - rect.left) / rect.width - 0.5;
+    const py = (e.clientY - rect.top) / rect.height - 0.5;
+    setter({
+      rotateX: Number((-py * 11).toFixed(2)),
+      rotateY: Number((px * 11).toFixed(2)),
+    });
+  };
+
   return (
     <section
+      ref={sectionRef}
       aria-label="AEGIS Hero"
-      className="relative min-h-screen w-full overflow-hidden bg-[#070B0A] flex flex-col justify-between pt-28 pb-8 sm:pt-32 sm:pb-10"
+      className="relative min-h-screen w-full overflow-hidden bg-[#070B0A] flex flex-col justify-between pt-24 pb-0 sm:pt-28"
     >
-      {/* Background Video + Graceful Fallback */}
-      <div className="absolute inset-0 z-0 pointer-events-none">
+      {/* Background Video + Scroll Parallax + Emerald/Cyan Ambient Gradients */}
+      <motion.div
+        style={prefersReducedMotion ? undefined : { y: bgParallaxY }}
+        className="absolute inset-0 -top-[8%] -bottom-[8%] z-0 pointer-events-none"
+      >
         <div
           className="absolute inset-0"
           style={{
             background:
-              'radial-gradient(ellipse 80% 60% at 68% 42%, rgba(94, 210, 156, 0.14) 0%, rgba(13, 20, 18, 0.72) 48%, #070B0A 100%)',
+              'radial-gradient(ellipse 82% 62% at 72% 40%, rgba(83, 217, 208, 0.14) 0%, rgba(16, 37, 29, 0.68) 46%, #070B0A 100%)',
           }}
         />
 
@@ -133,7 +214,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             playsInline
             preload="metadata"
             aria-hidden="true"
-            className={`w-full h-full object-cover transition-opacity duration-700 ${
+            className={`w-full h-full object-cover scale-[1.04] transition-opacity duration-700 ${
               videoReady ? 'opacity-60' : 'opacity-0'
             }`}
           />
@@ -143,7 +224,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(90deg, #070B0A 0%, rgba(7,11,10,0.9) 36%, rgba(7,11,10,0.44) 70%, rgba(7,11,10,0.35) 100%)',
+              'linear-gradient(90deg, #070B0A 0%, rgba(7,11,10,0.92) 38%, rgba(7,11,10,0.48) 72%, rgba(7,11,10,0.42) 100%)',
           }}
         />
 
@@ -151,188 +232,304 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(180deg, rgba(7,11,10,0.5) 0%, rgba(7,11,10,0.12) 40%, rgba(7,11,10,0.85) 86%, #070B0A 100%)',
+              'linear-gradient(180deg, rgba(7,11,10,0.55) 0%, rgba(7,11,10,0.12) 42%, rgba(7,11,10,0.88) 88%, #070B0A 100%)',
           }}
         />
 
         <div className="absolute inset-0 bg-[#070B0A]/25" />
-      </div>
+      </motion.div>
 
-      {/* Three Thin Vertical Grid Lines at 25%, 50%, 75% */}
+      {/* Thin Architectural Grid Lines */}
       <div className="absolute inset-0 z-[1] pointer-events-none hidden md:block" aria-hidden="true">
-        <div
-          className="absolute top-0 bottom-0 left-[25%] w-px"
-          style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}
-        />
-        <div
-          className="absolute top-0 bottom-0 left-[50%] w-px"
-          style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}
-        />
-        <div
-          className="absolute top-0 bottom-0 left-[75%] w-px"
-          style={{ backgroundColor: 'rgba(255,255,255,0.08)' }}
-        />
+        <div className="absolute top-0 bottom-0 left-[25%] w-px bg-white/[0.06]" />
+        <div className="absolute top-0 bottom-0 left-[50%] w-px bg-white/[0.06]" />
+        <div className="absolute top-0 bottom-0 left-[75%] w-px bg-white/[0.06]" />
+        <div className="absolute left-0 right-0 top-[34%] h-px bg-white/[0.04]" />
+        <div className="absolute left-0 right-0 top-[72%] h-px bg-white/[0.04]" />
       </div>
 
-      {/* Upper-Center Ambient Glow */}
+      {/* Subtle Floating Micro-Particles */}
+      {!prefersReducedMotion && (
+        <div className="absolute inset-0 z-[2] pointer-events-none overflow-hidden" aria-hidden="true">
+          {HERO_PARTICLES.map((p, idx) => (
+            <span
+              key={idx}
+              className="aegis-particle absolute rounded-full"
+              style={
+                {
+                  left: p.left,
+                  top: p.top,
+                  width: `${p.size}px`,
+                  height: `${p.size}px`,
+                  backgroundColor: p.color,
+                  boxShadow: `0 0 10px ${p.color}`,
+                  '--particle-duration': p.duration,
+                  '--particle-delay': p.delay,
+                } as React.CSSProperties
+              }
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Drifting Soft Emerald & Cyan Ambient Glow */}
       <div
-        className="absolute -top-24 left-1/2 -translate-x-1/2 w-[920px] max-w-[140vw] h-[340px] z-[2] pointer-events-none opacity-80"
+        className="aegis-ambient-glow absolute -top-24 left-1/2 w-[960px] max-w-[145vw] h-[360px] z-[2] pointer-events-none"
         aria-hidden="true"
       >
-        <svg
-          viewBox="0 0 920 340"
-          fill="none"
-          xmlns="http://www.w3.org/2000/svg"
-          className="w-full h-full"
-        >
+        <svg viewBox="0 0 960 360" fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
           <defs>
             <filter id="aegis-ambient-ellipse-glow" x="-20%" y="-30%" width="140%" height="160%">
-              <feGaussianBlur stdDeviation="25" />
+              <feGaussianBlur stdDeviation="28" />
             </filter>
-            <linearGradient id="aegis-glow-grad" x1="180" y1="130" x2="740" y2="170" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#06b6d4" stopOpacity="0.16" />
-              <stop offset="48%" stopColor="#5ED29C" stopOpacity="0.28" />
-              <stop offset="100%" stopColor="#2dd4bf" stopOpacity="0.14" />
+            <linearGradient id="aegis-glow-grad" x1="160" y1="120" x2="780" y2="180" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#53D9D0" stopOpacity="0.24" />
+              <stop offset="50%" stopColor="#5ED29C" stopOpacity="0.32" />
+              <stop offset="100%" stopColor="#9AF0C5" stopOpacity="0.18" />
             </linearGradient>
           </defs>
           <ellipse
-            cx="460"
-            cy="150"
-            rx="340"
-            ry="76"
+            cx="480"
+            cy="155"
+            rx="360"
+            ry="82"
             fill="url(#aegis-glow-grad)"
             filter="url(#aegis-ambient-ellipse-glow)"
           />
         </svg>
       </div>
 
-      {/* Main Hero Content */}
-      <div className="relative z-10 max-w-7xl w-full mx-auto px-5 sm:px-8 my-auto pt-12 sm:pt-14">
-        <div className="max-w-4xl">
-          {/* Floating Liquid Glass Card */}
+      {/* Main Hero Content with Smooth Upward Scroll Parallax */}
+      <motion.div
+        style={prefersReducedMotion ? undefined : { y: textParallaxY, opacity: heroOpacity }}
+        className="relative z-10 max-w-7xl w-full mx-auto px-5 sm:px-8 my-auto pt-8 sm:pt-10 pb-8"
+      >
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-end">
+          <div className="lg:col-span-8">
+            {/* Floating Liquid Glass Card with 3D Tilt */}
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0, x: -24, scale: 0.96 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              transition={{ duration: 0.72, ease: MOTION_EASE.editorial }}
+              className="mb-6 w-fit"
+            >
+              <div
+                onMouseMove={(e) => handlePointerTilt(e, setCardTilt)}
+                onMouseLeave={() => setCardTilt({ rotateX: 0, rotateY: 0 })}
+                style={{
+                  transform: `perspective(820px) rotateX(${cardTilt.rotateX}deg) rotateY(${cardTilt.rotateY}deg)`,
+                  transition: 'transform 220ms cubic-bezier(0.16, 1, 0.3, 1)',
+                }}
+              >
+                <div className="aegis-glass-float aegis-liquid-glass w-[212px] h-[176px] rounded-2xl p-4 flex flex-col justify-between select-none">
+                  <div className="flex items-center justify-between font-mono text-[10px] tracking-[0.14em] font-semibold">
+                    <span className="text-[#5ED29C]">[ AEGIS / 2026 ]</span>
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#53D9D0]" />
+                  </div>
+
+                  <div className="font-display text-[19px] leading-[1.16] font-extrabold text-[#F5F8F6] tracking-tight">
+                    Intelligent{' '}
+                    <span className="font-serif italic font-normal text-[24px] aegis-gradient-text">
+                      Disaster
+                    </span>{' '}
+                    Response
+                  </div>
+
+                  <p className="font-jakarta text-[11px] leading-[1.4] text-[#A5B3AC]">
+                    Real-time telemetry. Faster rescue.
+                  </p>
+                </div>
+              </div>
+            </motion.div>
+
+            {/* Eyebrow entering from Left */}
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0, x: -20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.58, delay: 0.08, ease: MOTION_EASE.editorial }}
+              className="mb-3 flex flex-wrap items-center gap-3"
+            >
+              <span className="eyebrow-label text-[#5ED29C]">
+                AI-POWERED DISASTER INTELLIGENCE
+              </span>
+              <span className="hidden sm:inline-block h-px w-8 bg-gradient-to-r from-[#5ED29C] to-[#53D9D0]" />
+              <span className="font-mono text-[11px] tracking-[0.12em] text-[#53D9D0]">
+                GLOBAL COMMAND GRID
+              </span>
+            </motion.div>
+
+            {/* Letter-by-Letter Hero Headline */}
+            <RevealText
+              as="h1"
+              mode="chars"
+              delayMs={100}
+              staggerMs={22}
+              durationMs={620}
+              className="hero-heading uppercase"
+              segments={[
+                { text: 'PROTECT ' },
+                { text: 'WHAT ', className: 'text-[#F5F8F6]' },
+                { text: 'MATTERS', className: 'aegis-gradient-text' },
+                { text: '.', className: 'text-[#53D9D0]' },
+              ]}
+            />
+
+            {/* Rotating Kinetic Phrase Sequence */}
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.6, delay: 0.22, ease: MOTION_EASE.editorial }}
+              className="mt-4 flex items-center gap-3 min-h-[34px]"
+            >
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#10251D] border border-[#5ED29C]/40 shrink-0">
+                <Radio className="w-3.5 h-3.5 text-[#53D9D0]" />
+              </span>
+              <div className="relative overflow-hidden h-7 flex items-center">
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={HERO_KINETIC_PHRASES[phraseIndex]}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={prefersReducedMotion ? undefined : { opacity: 0, y: -14 }}
+                    transition={{ duration: 0.36, ease: MOTION_EASE.editorial }}
+                    className="font-display text-sm sm:text-base font-extrabold tracking-[0.18em] uppercase aegis-gradient-text"
+                  >
+                    {HERO_KINETIC_PHRASES[phraseIndex]}
+                  </motion.span>
+                </AnimatePresence>
+              </div>
+            </motion.div>
+
+            {/* Short Description */}
+            <motion.p
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, delay: 0.28, ease: MOTION_EASE.editorial }}
+              className="mt-4 max-w-[520px] body-copy text-[#A5B3AC] font-normal"
+            >
+              Real-time monitoring, AI flood forecasting, and coordinated emergency rescue in one clear command platform.
+            </motion.p>
+
+            {/* Animated CTA Buttons */}
+            <motion.div
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, delay: 0.36, ease: MOTION_EASE.editorial }}
+              className="mt-7 flex flex-wrap items-center gap-4"
+            >
+              <button
+                type="button"
+                onClick={onExplore}
+                className="aegis-btn-primary group px-6 py-3.5 rounded-full text-xs cursor-pointer shadow-[0_12px_34px_-10px_rgba(83,217,208,0.45)]"
+              >
+                <span>EXPLORE AEGIS</span>
+                <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1.5" />
+              </button>
+
+              <button
+                type="button"
+                onClick={onOpenDashboard}
+                className="aegis-btn-secondary group px-5 py-3.5 rounded-full cursor-pointer"
+              >
+                <span className="relative flex h-2 w-2">
+                  {!prefersReducedMotion && (
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#53D9D0] opacity-65" />
+                  )}
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-[#5ED29C]" />
+                </span>
+                <span className="eyebrow-label text-[#F5F8F6]">
+                  OPEN COMMAND CENTER
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-[#5ED29C] transition-transform duration-200 group-hover:translate-x-1" />
+              </button>
+            </motion.div>
+          </div>
+
+          {/* Right Floating Liquid Glass Status Card (Desktop) */}
           <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 14, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.7, ease: MOTION_EASE.editorial }}
-            className="mb-2 sm:mb-3"
+            initial={prefersReducedMotion ? false : { opacity: 0, x: 28 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.72, delay: 0.24, ease: MOTION_EASE.editorial }}
+            className="hidden lg:flex lg:col-span-4 justify-end"
           >
-            <div className="aegis-glass-float aegis-liquid-glass w-[200px] h-[200px] rounded-2xl p-4 flex flex-col justify-between select-none">
-              <div className="font-mono text-[10px] tracking-[0.14em] text-[#5ED29C] font-semibold">
-                [ AEGIS / 2026 ]
+            <div
+              onMouseMove={(e) => handlePointerTilt(e, setTelemetryTilt)}
+              onMouseLeave={() => setTelemetryTilt({ rotateX: 0, rotateY: 0 })}
+              style={{
+                transform: `perspective(820px) rotateX(${telemetryTilt.rotateX}deg) rotateY(${telemetryTilt.rotateY}deg)`,
+                transition: 'transform 220ms cubic-bezier(0.16, 1, 0.3, 1)',
+              }}
+              className="aegis-liquid-glass rounded-2xl p-5 w-full max-w-[300px] space-y-4 select-none"
+            >
+              <div className="flex items-center justify-between">
+                <span className="eyebrow-label text-[#53D9D0]">SECTOR SNAPSHOT</span>
+                <ShieldCheck className="w-4 h-4 text-[#5ED29C]" />
               </div>
 
-              <div>
-                <div className="text-[19px] leading-[1.18] font-bold text-[#F4F7F5] tracking-tight">
-                  Intelligent{' '}
-                  <span className="font-serif italic font-normal text-[24px] text-[#80E8B5]">
-                    Disaster
-                  </span>{' '}
-                  Response
+              <div className="space-y-2.5 font-mono text-xs">
+                <div className="flex items-center justify-between py-1.5 border-b border-white/10">
+                  <span className="text-[#A5B3AC]">BASIN FOCUS</span>
+                  <span className="text-[#F5F8F6] font-bold">PRAYAGRAJ</span>
+                </div>
+                <div className="flex items-center justify-between py-1.5 border-b border-white/10">
+                  <span className="text-[#A5B3AC]">DANGER CONTOUR</span>
+                  <span className="text-[#5ED29C] font-bold">84.73 m</span>
+                </div>
+                <div className="flex items-center justify-between py-1.5">
+                  <span className="text-[#A5B3AC]">UPSTREAM FEEDS</span>
+                  <span className="text-[#53D9D0] font-bold">USGS • NOAA • GDACS</span>
                 </div>
               </div>
 
-              <p className="font-jakarta text-[11px] leading-[1.45] text-white/70">
-                Real-time intelligence. Resilient communities.
-              </p>
+              <button
+                type="button"
+                onClick={onOpenDashboard}
+                className="w-full py-2.5 px-3 rounded-xl bg-[#10251D]/85 hover:bg-[#163328] border border-[#5ED29C]/35 text-[11px] font-jakarta font-bold tracking-[0.12em] text-[#9AF0C5] uppercase flex items-center justify-between transition-colors cursor-pointer group"
+              >
+                <span>LIVE TELEMETRY VIEW</span>
+                <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
+              </button>
             </div>
           </motion.div>
+        </div>
 
-          {/* Eyebrow */}
-          <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.08, ease: MOTION_EASE.editorial }}
-            className="mb-4"
+        {/* Bottom Scroll Indicator */}
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.45, ease: MOTION_EASE.editorial }}
+          className="mt-10 flex items-center justify-between"
+        >
+          <button
+            type="button"
+            onClick={onExplore}
+            className="group inline-flex items-center gap-3 text-[#A5B3AC] hover:text-[#9AF0C5] transition-colors cursor-pointer"
           >
-            <span className="eyebrow-label text-[#5ED29C]">
-              AI-POWERED DISASTER INTELLIGENCE
+            <span className="w-8 h-8 rounded-full border border-[#5ED29C]/30 group-hover:border-[#53D9D0] bg-[#10251D]/50 flex items-center justify-center transition-colors">
+              <ArrowDown className="w-3.5 h-3.5 text-[#5ED29C] animate-bounce" />
             </span>
-          </motion.div>
+            <span className="eyebrow-label">Scroll to Explore</span>
+          </button>
 
-          {/* Hero Headline with Staggered Word Mask Reveal */}
-          <RevealText
-            as="h1"
-            mode="words"
-            delayMs={130}
-            staggerMs={75}
-            durationMs={760}
-            className="hero-heading uppercase"
-            segments={[
-              { text: 'PROTECT WHAT MATTERS' },
-              { text: '.', className: 'text-[#5ED29C]' },
-            ]}
-          />
+          <span className="hidden sm:inline font-mono text-[11px] tracking-[0.12em] text-[#A5B3AC]">
+            25.4358°N, 81.8463°E • FLOOD INTELLIGENCE MESH
+          </span>
+        </motion.div>
+      </motion.div>
 
-          {/* Description */}
-          <motion.p
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, delay: 0.28, ease: MOTION_EASE.editorial }}
-            className="mt-6 max-w-[540px] body-copy text-white/75 font-normal"
-          >
-            Intelligent disaster monitoring, predictive risk analysis, and coordinated emergency
-            response — bringing critical information together when every second matters.
-          </motion.p>
-
-          {/* Primary CTA + Secondary Intelligence Status Indicator */}
-          <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, delay: 0.36, ease: MOTION_EASE.editorial }}
-            className="mt-8 flex flex-wrap items-center gap-4"
-          >
-            <button
-              type="button"
-              onClick={onExplore}
-              className="aegis-btn-primary group px-6 py-3.5 rounded-full text-xs cursor-pointer shadow-[0_10px_32px_-10px_rgba(94,210,156,0.48)]"
-            >
-              <span>EXPLORE AEGIS</span>
-              <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-            </button>
-
-            <button
-              type="button"
-              onClick={onOpenDashboard}
-              className="aegis-btn-secondary px-5 py-3 rounded-full cursor-pointer"
-            >
-              <span className="relative flex h-2 w-2">
-                {!prefersReducedMotion && (
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#5ED29C] opacity-60" />
-                )}
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-[#5ED29C]" />
+      {/* Smooth Horizontal Sliding Marquee Transition */}
+      <div className="relative z-10 border-t border-b border-white/10 bg-[#0A120F]/90 backdrop-blur-sm py-3 overflow-hidden">
+        <div className="aegis-marquee-track items-center gap-10">
+          {[...HERO_MARQUEE_ITEMS, ...HERO_MARQUEE_ITEMS].map((phrase, idx) => (
+            <div key={idx} className="flex items-center gap-10 shrink-0">
+              <span className="font-display text-xs sm:text-[13px] font-extrabold tracking-[0.22em] uppercase text-[#F5F8F6]/85">
+                {phrase}
               </span>
-              <span className="eyebrow-label text-white/85">
-                INTELLIGENCE SYSTEM
-              </span>
-            </button>
-          </motion.div>
+              <span className="w-1.5 h-1.5 rounded-full bg-gradient-to-r from-[#5ED29C] to-[#53D9D0]" />
+            </div>
+          ))}
         </div>
       </div>
-
-      {/* Bottom Scroll Indicator */}
-      <motion.div
-        initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, delay: 0.45, ease: MOTION_EASE.editorial }}
-        className="relative z-10 max-w-7xl w-full mx-auto px-5 sm:px-8 pt-6 flex items-center justify-between"
-      >
-        <button
-          type="button"
-          onClick={onExplore}
-          className="group inline-flex items-center gap-3 text-white/65 hover:text-[#5ED29C] transition-colors cursor-pointer"
-        >
-          <span className="w-7 h-7 rounded-full border border-white/15 group-hover:border-[#5ED29C]/55 flex items-center justify-center transition-colors">
-            <ArrowDown className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-y-0.5" />
-          </span>
-          <span className="eyebrow-label">
-            Scroll to Architecture
-          </span>
-        </button>
-
-        <span className="hidden sm:inline font-mono text-[11px] tracking-[0.12em] text-white/60">
-          SECTOR FOCUS: PRAYAGRAJ BASIN • 25.4358°N, 81.8463°E
-        </span>
-      </motion.div>
     </section>
   );
 };

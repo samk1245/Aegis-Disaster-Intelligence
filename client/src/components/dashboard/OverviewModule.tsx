@@ -171,6 +171,7 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({
         rescueDeployedCount={deployedTeamsCount}
         availableSheltersCount={availableSheltersCount}
         isLiveBackend={isLiveBackend}
+        onSelectModule={onNavigateModule}
       />
 
       {/* External Telemetry Mesh */}
@@ -246,15 +247,17 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({
             </div>
             <div className="space-y-2.5">
               {risks.slice(0, 3).map((r) => (
-                <div
+                <button
+                  type="button"
                   key={r.id}
-                  className="aegis-well p-3 flex items-center justify-between gap-3"
+                  onClick={() => onNavigateModule('risk')}
+                  className="aegis-well w-full text-left p-3 flex items-center justify-between gap-3 hover:border-[#5ED29C]/40 transition-colors cursor-pointer"
                 >
                   <div className="min-w-0">
-                    <div className="text-[13px] font-semibold text-[#F4F7F5] truncate">
+                    <div className="text-[13px] font-semibold text-[#F5F8F6] truncate">
                       {r.region}
                     </div>
-                    <div className="text-[11px] text-white/60 truncate">{r.country}</div>
+                    <div className="text-[11px] text-[#A5B3AC] truncate">{r.country}</div>
                   </div>
                   <div className="text-right shrink-0 font-mono">
                     <div
@@ -268,9 +271,9 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({
                     >
                       {r.compositeRiskScore}/100
                     </div>
-                    <div className="text-[10px] text-white/55 uppercase">{r.trend}</div>
+                    <div className="text-[10px] text-[#A5B3AC] uppercase">{r.trend}</div>
                   </div>
-                </div>
+                </button>
               ))}
             </div>
           </div>
@@ -296,15 +299,17 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({
             </div>
             <div className="space-y-2.5">
               {rescueTeams.slice(0, 3).map((team) => (
-                <div
+                <button
+                  type="button"
                   key={team.id}
-                  className="aegis-well p-3 flex items-center justify-between gap-3"
+                  onClick={() => onNavigateModule('rescue')}
+                  className="aegis-well w-full text-left p-3 flex items-center justify-between gap-3 hover:border-[#53D9D0]/40 transition-colors cursor-pointer"
                 >
                   <div className="min-w-0">
-                    <div className="text-[13px] font-semibold text-[#F4F7F5] truncate">
+                    <div className="text-[13px] font-semibold text-[#F5F8F6] truncate">
                       {team.callsign}
                     </div>
-                    <div className="text-[11px] text-white/60 truncate flex items-center gap-1 mt-0.5">
+                    <div className="text-[11px] text-[#A5B3AC] truncate flex items-center gap-1 mt-0.5">
                       <MapPin className="w-3 h-3 text-[#5ED29C]/75 shrink-0" />
                       {team.assignedSector}
                     </div>
@@ -320,7 +325,7 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({
                   >
                     {team.status.replace('_', ' ')}
                   </span>
-                </div>
+                </button>
               ))}
             </div>
           </div>

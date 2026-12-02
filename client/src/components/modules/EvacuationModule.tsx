@@ -10,6 +10,7 @@ import { DisasterMap } from '../map/DisasterMap';
 import { ResourceDirectory } from '../resources/ResourceDirectory';
 import { PageHeader } from '../common/PageHeader';
 import { AegisCard } from '../common/AegisCard';
+import { AnimatedCounter } from '../common/AnimatedCounter';
 import { ScrollReveal } from '../common/ScrollReveal';
 import { AegisDataTable, AegisTableColumn } from '../common/AegisDataTable';
 
@@ -114,20 +115,50 @@ export const EvacuationModule: React.FC<EvacuationModuleProps> = ({
     []
   );
 
+  const clearRoutesCount = routes.filter((r) => r.status === 'clear').length;
+  const openSheltersCount = resources.filter(
+    (r) => (r.category === 'shelter' || r.category === 'relief_center') && r.status !== 'full'
+  ).length;
+  const openBedsCount = resources
+    .filter((r) => r.category === 'shelter' || r.category === 'relief_center')
+    .reduce((sum, r) => sum + Math.max(0, r.capacity.max - r.capacity.current), 0);
+
   return (
     <div className="space-y-5">
       {/* Header */}
       <PageHeader
         icon={<Navigation className="w-3.5 h-3.5" />}
-        eyebrow="SAFE ZONES & CORRIDOR LOGISTICS"
-        title="Evacuation Planning, Safe Zones & Blocked Roads"
-        description="Evaluate passable transit corridors, avoid submerged approach roads, and route residents to open shelters."
+        eyebrow="EVACUATION PLANNER & SAFE SHELTERS"
+        title="Evacuation Routes, Safe Shelters & Blocked Roads"
+        description="Select suggested corridors, avoid submerged roads, and monitor open shelter capacity."
         actions={
           <span className="aegis-well-elevated px-4 py-2 font-mono text-xs font-bold text-amber-300">
             {blockedRoads.length} BLOCKED SEGMENTS
           </span>
         }
       />
+
+      {/* Evacuation Summary Metrics */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        {[
+          { label: 'Clear Corridors', val: clearRoutesCount, color: 'text-[#5ED29C]' },
+          { label: 'Blocked Roads', val: blockedRoads.length, color: 'text-rose-300' },
+          { label: 'Open Shelters', val: openSheltersCount, color: 'text-[#53D9D0]' },
+          { label: 'Available Beds', val: openBedsCount, color: 'text-[#9AF0C5]' },
+        ].map((stat, idx) => (
+          <AegisCard
+            key={stat.label}
+            reveal
+            revealDelayMs={idx * 55}
+            className="p-4 flex items-center justify-between"
+          >
+            <span className="eyebrow-label text-[#A5B3AC]">{stat.label}</span>
+            <span className={`metric-number-compact ${stat.color}`}>
+              <AnimatedCounter value={stat.val} />
+            </span>
+          </AegisCard>
+        ))}
+      </div>
 
       {/* Route Planner + Embedded Map */}
       <ScrollReveal yOffset={20} durationMs={600}>

@@ -25,6 +25,7 @@ import {
   modalPanelVariants,
   hudSwapVariants,
 } from '../../utils/motionTokens';
+import { SkeletonBlock } from '../common/SkeletonBlock';
 
 interface IncidentDetailModalProps {
   incident: DisasterIncident | null;
@@ -292,18 +293,19 @@ export const IncidentDetailModal: React.FC<IncidentDetailModalProps> = ({
 
             <AnimatePresence mode="wait" initial={false}>
               {weatherLoading ? (
-                <motion.p
+                <motion.div
                   key="weather-loading"
                   variants={hudSwapVariants}
                   initial="initial"
                   animate="animate"
                   exit="exit"
-                  className="text-xs font-mono text-white/65 tabular-nums"
+                  className="grid grid-cols-2 sm:grid-cols-4 gap-2.5"
                 >
-                  Querying live meteorological conditions at [
-                  {incident.location.coordinates[0].toFixed(2)},{' '}
-                  {incident.location.coordinates[1].toFixed(2)}]...
-                </motion.p>
+                  <SkeletonBlock className="h-14 rounded-xl" />
+                  <SkeletonBlock className="h-14 rounded-xl" />
+                  <SkeletonBlock className="h-14 rounded-xl" />
+                  <SkeletonBlock className="h-14 rounded-xl" />
+                </motion.div>
               ) : liveWeather?.available ? (
                 <motion.div
                   key="weather-ready"

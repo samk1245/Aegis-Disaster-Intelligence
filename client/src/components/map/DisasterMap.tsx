@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import L from 'leaflet';
 import { motion, AnimatePresence } from 'motion/react';
 import {
@@ -11,7 +11,7 @@ import {
   TheaterMode,
 } from '../../types/disaster';
 import { getDisasterMeta, formatCompactNumber } from '../../utils/disasterUtils';
-import { Layers, Crosshair } from 'lucide-react';
+import { Layers, Crosshair, Search, MapPin, ChevronDown, X } from 'lucide-react';
 import { hudSwapVariants, MOTION_SPRINGS } from '../../utils/motionTokens';
 import { PRAYAGRAJ_CENTER } from '../../data/prayagrajData';
 
@@ -88,6 +88,62 @@ export const DisasterMap: React.FC<DisasterMapProps> = ({
   const routesLayerRef = useRef<L.LayerGroup | null>(null);
   const rescueLayerRef = useRef<L.LayerGroup | null>(null);
   const sosLayerRef = useRef<L.LayerGroup | null>(null);
+  const [mapSearch, setMapSearch] = useState('');
+  const [mapSearchOpen, setMapSearchOpen] = useState(false);
+  const [layersExpanded, setLayersExpanded] = useState(true);
+  const [focusedLocationLabel, setFocusedLocationLabel] = useState<string | null>(null);
+
+  const searchableLocations = useMemo(() => {
+    const items: { id: string; label: string; kind: string; coords: [number, number]; zoom: number }[] = [];
+    incidents.forEach((inc) => {
+      if (Array.isArray(inc.location?.coordinates) && inc.location.coordinates.length === 2) {
+        items.push({
+          id: `inc-${inc.id}`,
+          label: `${inc.location.name} — ${inc.title}`,
+          kind: 'Incident',
+          coords: inc.location.coordinates,
+          zoom: 13,
+        });
+      }
+    });
+    floodZones.forEach((z) => {
+      items.push({
+        id: `fz-${z.id}`,
+        label: `${z.name} (${z.ward})`,
+        kind: 'Flood Zone',
+        coords: z.center,
+        zoom: 14,
+      });
+    });
+    resources.forEach((r) => {
+      items.push({
+        id: `res-${r.id}`,
+        label: r.name,
+        kind: r.category === 'hospital' ? 'Hospital' : 'Shelter',
+        coords: r.location.coordinates,
+        zoom: 14,
+      });
+    });
+    rescueTeams.forEach((t) => {
+      items.push({
+        id: `tm-${t.id}`,
+        label: `${t.callsign} (${t.assignedSector})`,
+        kind: 'Rescue',
+        coords: t.coordinates,
+        zoom: 14,
+      });
+    });
+    const q = mapSearch.trim().toLowerCase();
+    if (!q) return items.slice(0, 6);
+    return items.filter((item) => item.label.toLowerCase().includes(q) || item.kind.toLowerCase().includes(q)).slice(0, 7);
+  }, [incidents, floodZones, resources, rescueTeams, mapSearch]);
+
+  const handleFlyToLocation = (coords: [number, number], label: string, zoom = 14) => {
+    mapInstanceRef.current?.flyTo(coords, zoom, { duration: 0.9 });
+    setFocusedLocationLabel(label);
+    setMapSearchOpen(false);
+    setMapSearch('');
+  };
 
   // Initialize Map once
   useEffect(() => {
@@ -459,6 +515,7 @@ export const DisasterMap: React.FC<DisasterMapProps> = ({
   }, [selectedIncident, theater]);
 
   const handleResetView = () => {
+    setFocusedLocationLabel(null);
     if (theater === 'prayagraj') {
       mapInstanceRef.current?.flyTo(PRAYAGRAJ_CENTER, 12, { duration: 1.0 });
     } else {
@@ -467,14 +524,14 @@ export const DisasterMap: React.FC<DisasterMapProps> = ({
   };
 
   return (
-    <div className="relative isolate z-0 w-full h-full min-h-[420px] rounded-2xl overflow-hidden border border-white/12 bg-[#070B0A] shadow-[0_18px_40px_-22px_rgba(0,0,0,0.9)]">
+    <div className="relative isolate z-0 w-full h-full min-h-[420px] rounded-2xl overflow-hidden border border-[#5ED29C]/20 bg-[#070B0A] shadow-[0_18px_40px_-22px_rgba(0,0,0,0.9)]">
       <div ref={mapContainerRef} className="w-full h-full" />
 
       {/* Top HUD */}
       <div className="absolute top-3 left-3 right-14 z-[400] flex flex-wrap items-center gap-2 pointer-events-none">
-        <div className="pointer-events-auto flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#070B0A]/90 backdrop-blur-md border border-white/15 text-xs">
-          <span className="w-2 h-2 rounded-full bg-[#5ED29C]" />
-          <span className="font-jakarta text-white/85 text-[11px] font-semibold tracking-wide">
+        <div className="pointer-events-auto flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#070B0A]/92 backdrop-blur-md border border-white/15 text-xs">
+          <span className="w-2 h-2 rounded-full bg-[#53D9D0]" />
+          <span className="font-jakarta text-[#F5F8F6] text-[11px] font-semibold tracking-wide">
             {theater === 'prayagraj' ? 'PRAYAGRAJ FLOOD MAP' : 'GLOBAL TELEMETRY MAP'}
           </span>
           <span className="text-white/25">|</span>
@@ -483,92 +540,162 @@ export const DisasterMap: React.FC<DisasterMapProps> = ({
           </span>
         </div>
 
+        {/* Integrated Map Location Search */}
+        {!compactHud && (
+          <div className="pointer-events-auto relative">
+            <div className="flex items-center bg-[#0D1412]/92 backdrop-blur-md border border-white/15 focus-within:border-[#53D9D0]/60 rounded-lg px-2.5 py-1 text-xs">
+              <Search className="w-3.5 h-3.5 text-[#53D9D0] shrink-0 mr-1.5" />
+              <input
+                type="text"
+                value={mapSearch}
+                onFocus={() => setMapSearchOpen(true)}
+                onChange={(e) => {
+                  setMapSearch(e.target.value);
+                  setMapSearchOpen(true);
+                }}
+                placeholder="Jump to sector, shelter, team..."
+                aria-label="Search map locations"
+                className="bg-transparent text-[#F5F8F6] placeholder-[#A5B3AC]/70 focus:outline-none text-[11px] w-40 sm:w-48"
+              />
+              {(mapSearch || mapSearchOpen) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMapSearch('');
+                    setMapSearchOpen(false);
+                  }}
+                  aria-label="Close location search"
+                  className="text-[#A5B3AC] hover:text-white ml-1 cursor-pointer"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              )}
+            </div>
+
+            {mapSearchOpen && searchableLocations.length > 0 && (
+              <div className="absolute left-0 mt-1.5 w-72 max-w-[82vw] rounded-xl bg-[#0D1412]/98 backdrop-blur-md border border-[#5ED29C]/30 shadow-2xl overflow-hidden z-[450]">
+                <div className="max-h-56 overflow-y-auto divide-y divide-white/[0.07]">
+                  {searchableLocations.map((loc) => (
+                    <button
+                      key={loc.id}
+                      type="button"
+                      onClick={() => handleFlyToLocation(loc.coords, loc.label, loc.zoom)}
+                      className="w-full text-left px-3 py-2 hover:bg-[#10251D] transition-colors flex items-center justify-between gap-2 cursor-pointer"
+                    >
+                      <div className="min-w-0 flex items-center gap-2">
+                        <MapPin className="w-3.5 h-3.5 text-[#5ED29C] shrink-0" />
+                        <span className="text-[11px] font-medium text-[#F5F8F6] truncate">
+                          {loc.label}
+                        </span>
+                      </div>
+                      <span className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded bg-[#070B0A] text-[#53D9D0] border border-white/10 shrink-0">
+                        {loc.kind}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         <button
           type="button"
           onClick={handleResetView}
-          className="pointer-events-auto flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0D1412]/90 hover:bg-[#121C18] text-white/80 hover:text-[#5ED29C] border border-white/15 text-xs transition-colors cursor-pointer"
+          className="pointer-events-auto flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0D1412]/90 hover:bg-[#10251D] text-[#F5F8F6]/85 hover:text-[#9AF0C5] border border-white/15 text-xs transition-colors cursor-pointer"
         >
           <Crosshair className="w-3.5 h-3.5 text-[#5ED29C]" />
           <span className="text-[11px] font-medium hidden sm:inline">Reset View</span>
         </button>
 
         <AnimatePresence mode="wait" initial={false}>
-          {selectedIncident &&
-            Array.isArray(selectedIncident.location?.coordinates) &&
-            selectedIncident.location.coordinates.length === 2 && (
-              <motion.div
-                key={selectedIncident.id}
-                variants={hudSwapVariants}
-                initial="initial"
-                animate="animate"
-                exit="exit"
-                className="pointer-events-auto hidden md:flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#0D1412]/90 backdrop-blur-md border border-[#5ED29C]/35 text-[10px] font-mono text-white/80 tabular-nums"
-              >
-                <span className="text-[#5ED29C] font-bold">FOCUS:</span>
-                <span className="text-[#F4F7F5] font-semibold max-w-[160px] truncate">
-                  {selectedIncident.location.name}
-                </span>
-                <span className="text-white/30">•</span>
-                <span className="text-white/55">
-                  {selectedIncident.location.coordinates[0].toFixed(2)}°,{' '}
-                  {selectedIncident.location.coordinates[1].toFixed(2)}°
-                </span>
-              </motion.div>
-            )}
+          {(focusedLocationLabel ||
+            (selectedIncident &&
+              Array.isArray(selectedIncident.location?.coordinates) &&
+              selectedIncident.location.coordinates.length === 2)) && (
+            <motion.div
+              key={focusedLocationLabel || selectedIncident?.id}
+              variants={hudSwapVariants}
+              initial="initial"
+              animate="animate"
+              exit="exit"
+              className="pointer-events-auto hidden md:flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-[#0D1412]/90 backdrop-blur-md border border-[#5ED29C]/35 text-[10px] font-mono text-[#F5F8F6]/85 tabular-nums"
+            >
+              <span className="text-[#53D9D0] font-bold">FOCUS:</span>
+              <span className="text-[#F5F8F6] font-semibold max-w-[180px] truncate">
+                {focusedLocationLabel || selectedIncident?.location.name}
+              </span>
+            </motion.div>
+          )}
         </AnimatePresence>
       </div>
 
       {/* Bottom-Left Layer Controls */}
       {!compactHud && (
-        <div className="absolute bottom-3 left-3 z-[400] flex flex-col gap-1 p-2.5 rounded-xl bg-[#070B0A]/92 backdrop-blur-md border border-white/15 text-xs max-w-[230px]">
-          <div className="text-[10px] font-jakarta font-bold text-white/55 uppercase tracking-wider px-1 pb-1 border-b border-white/10 flex items-center gap-1.5">
-            <Layers className="w-3 h-3 text-[#5ED29C]" />
-            <span>Map Layers</span>
-          </div>
+        <div className="absolute bottom-3 left-3 z-[400] flex flex-col gap-1 p-2.5 rounded-xl bg-[#070B0A]/94 backdrop-blur-md border border-[#5ED29C]/20 text-xs max-w-[235px]">
+          <button
+            type="button"
+            onClick={() => setLayersExpanded((v) => !v)}
+            className="text-[10px] font-jakarta font-bold text-[#A5B3AC] hover:text-[#F5F8F6] uppercase tracking-wider px-1 pb-1 flex items-center justify-between gap-2 cursor-pointer"
+          >
+            <span className="flex items-center gap-1.5">
+              <Layers className="w-3 h-3 text-[#53D9D0]" />
+              <span>Map Layers</span>
+            </span>
+            <ChevronDown
+              className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                layersExpanded ? 'rotate-0' : '-rotate-90'
+              }`}
+            />
+          </button>
 
-          <LayerToggle
-            label="Hazard Impact Radii"
-            colorClass="bg-rose-400"
-            checked={showRadiusZones}
-            onChange={onToggleRadiusZones}
-          />
-          <LayerToggle
-            label="Shelters & Hospitals"
-            colorClass="bg-[#5ED29C]"
-            checked={showResources}
-            onChange={onToggleResources}
-          />
-          {onToggleFloodZones && (
-            <LayerToggle
-              label="Flood-Risk Zones"
-              colorClass="bg-amber-400"
-              checked={showFloodZones}
-              onChange={onToggleFloodZones}
-            />
-          )}
-          {onToggleEvacuationRoutes && (
-            <LayerToggle
-              label="Evacuation Routes"
-              colorClass="bg-[#80E8B5]"
-              checked={showEvacuationRoutes}
-              onChange={onToggleEvacuationRoutes}
-            />
-          )}
-          {onToggleRescueTeams && (
-            <LayerToggle
-              label="Rescue Units"
-              colorClass="bg-sky-400"
-              checked={showRescueTeams}
-              onChange={onToggleRescueTeams}
-            />
-          )}
-          {onToggleSosReports && (
-            <LayerToggle
-              label="Citizen SOS Pins"
-              colorClass="bg-rose-500"
-              checked={showSosReports}
-              onChange={onToggleSosReports}
-            />
+          {layersExpanded && (
+            <div className="pt-1 border-t border-white/10 space-y-0.5">
+              <LayerToggle
+                label="Hazard Impact Radii"
+                colorClass="bg-rose-400"
+                checked={showRadiusZones}
+                onChange={onToggleRadiusZones}
+              />
+              <LayerToggle
+                label="Shelters & Hospitals"
+                colorClass="bg-[#5ED29C]"
+                checked={showResources}
+                onChange={onToggleResources}
+              />
+              {onToggleFloodZones && (
+                <LayerToggle
+                  label="Flood-Risk Zones"
+                  colorClass="bg-amber-400"
+                  checked={showFloodZones}
+                  onChange={onToggleFloodZones}
+                />
+              )}
+              {onToggleEvacuationRoutes && (
+                <LayerToggle
+                  label="Evacuation Routes"
+                  colorClass="bg-[#53D9D0]"
+                  checked={showEvacuationRoutes}
+                  onChange={onToggleEvacuationRoutes}
+                />
+              )}
+              {onToggleRescueTeams && (
+                <LayerToggle
+                  label="Rescue Units"
+                  colorClass="bg-sky-400"
+                  checked={showRescueTeams}
+                  onChange={onToggleRescueTeams}
+                />
+              )}
+              {onToggleSosReports && (
+                <LayerToggle
+                  label="Citizen SOS Pins"
+                  colorClass="bg-rose-500"
+                  checked={showSosReports}
+                  onChange={onToggleSosReports}
+                />
+              )}
+            </div>
           )}
         </div>
       )}

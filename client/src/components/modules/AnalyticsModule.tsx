@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { BarChart3, Copy, Download, Waves } from 'lucide-react';
+import { BarChart3, Copy, Download, Gauge, Waves } from 'lucide-react';
 import {
   Bar,
   BarChart,
@@ -25,6 +25,8 @@ import {
 } from '../../utils/disasterUtils';
 import { AnalyticsCharts } from '../dashboard/AnalyticsCharts';
 import { PageHeader } from '../common/PageHeader';
+import { AegisCard } from '../common/AegisCard';
+import { AnimatedCounter } from '../common/AnimatedCounter';
 import { ScrollReveal } from '../common/ScrollReveal';
 import { useScrollReveal } from '../../hooks/useScrollReveal';
 import { AegisDataTable, AegisTableColumn } from '../common/AegisDataTable';
@@ -247,6 +249,66 @@ export const AnalyticsModule: React.FC<AnalyticsModuleProps> = ({
       />
 
       <AnalyticsCharts incidents={incidents} />
+
+      {/* Response Performance Metrics */}
+      <AegisCard variant="featured" reveal className="p-5 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="p-1.5 rounded-lg bg-[#10251D] border border-[#53D9D0]/35">
+              <Gauge className="w-4 h-4 text-[#53D9D0]" />
+            </span>
+            <div>
+              <h2 className="card-heading text-[#F5F8F6]">Response Performance Summary</h2>
+              <p className="text-[11px] text-[#A5B3AC]">
+                Operational efficiency metrics calculated from current theater &amp; shelter capacity
+              </p>
+            </div>
+          </div>
+          <span className="px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/10 font-mono text-[10px] text-amber-300 uppercase">
+            Operations Telemetry
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 font-mono tabular-nums">
+          <div className="aegis-well p-3.5">
+            <span className="eyebrow-label text-[#A5B3AC] block mb-1">READINESS SCORE</span>
+            <span className="metric-number-compact aegis-gradient-text">
+              <AnimatedCounter value={stats.systemReadinessPercent} decimals={1} suffix="%" />
+            </span>
+          </div>
+          <div className="aegis-well p-3.5">
+            <span className="eyebrow-label text-[#A5B3AC] block mb-1">DISPATCH TARGET</span>
+            <span className="metric-number-compact text-[#53D9D0]">
+              <AnimatedCounter value={8} suffix=" min" />
+            </span>
+          </div>
+          <div className="aegis-well p-3.5">
+            <span className="eyebrow-label text-[#A5B3AC] block mb-1">SHELTER HEADROOM</span>
+            <span className="metric-number-compact text-[#5ED29C]">
+              <AnimatedCounter
+                value={Math.max(
+                  0,
+                  Math.round(
+                    (resources.reduce((s, r) => s + (r.capacity.max - r.capacity.current), 0) /
+                      Math.max(
+                        1,
+                        resources.reduce((s, r) => s + r.capacity.max, 0)
+                      )) *
+                      100
+                  )
+                )}
+                suffix="%"
+              />
+            </span>
+          </div>
+          <div className="aegis-well p-3.5">
+            <span className="eyebrow-label text-[#A5B3AC] block mb-1">UNITS ACTIVE</span>
+            <span className="metric-number-compact text-[#F5F8F6]">
+              <AnimatedCounter value={stats.emergencyUnitsDeployed} />
+            </span>
+          </div>
+        </div>
+      </AegisCard>
 
       <ScrollReveal yOffset={22} durationMs={620}>
         <div ref={chartsReveal.ref} className="grid grid-cols-1 lg:grid-cols-2 gap-4">

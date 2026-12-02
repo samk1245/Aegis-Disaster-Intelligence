@@ -1,10 +1,19 @@
 import React, { useId, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { AlertOctagon, CheckCircle2, MapPin, Plus, Send, ShieldAlert } from 'lucide-react';
+import {
+  AlertOctagon,
+  CheckCircle2,
+  Crosshair,
+  MapPin,
+  Plus,
+  Send,
+  ShieldAlert,
+} from 'lucide-react';
 import { CitizenSosReport, DisasterType } from '../../types/disaster';
 import { formatTimeAgo } from '../../utils/disasterUtils';
 import { PageHeader } from '../common/PageHeader';
 import { AegisCard } from '../common/AegisCard';
+import { AnimatedCounter } from '../common/AnimatedCounter';
 import { MOTION_DURATIONS, MOTION_EASE, MOTION_SPRINGS } from '../../utils/motionTokens';
 
 interface CitizenSosModuleProps {
@@ -35,6 +44,24 @@ const PRAYAGRAJ_SECTORS: { name: string; coords: [number, number] }[] = [
   { name: 'Naini Central / Arail Ghat', coords: [25.4058, 81.8794] },
 ];
 
+const EMERGENCY_CATEGORIES: { id: DisasterType | 'other'; label: string }[] = [
+  { id: 'flood', label: 'Flood Rescue' },
+  { id: 'severe_weather', label: 'Power / Storm' },
+  { id: 'landslide', label: 'Embankment Risk' },
+  { id: 'other', label: 'Medical / Other' },
+];
+
+const PRIORITY_OPTIONS: {
+  id: CitizenSosReport['urgency'];
+  label: string;
+  activeClass: string;
+}[] = [
+  { id: 'critical', label: 'Critical', activeClass: 'bg-rose-500/20 text-rose-300 border-rose-500/55' },
+  { id: 'high', label: 'High', activeClass: 'bg-amber-500/20 text-amber-300 border-amber-500/55' },
+  { id: 'medium', label: 'Medium', activeClass: 'bg-[#53D9D0]/20 text-[#53D9D0] border-[#53D9D0]/55' },
+  { id: 'low', label: 'Low', activeClass: 'bg-[#5ED29C]/20 text-[#9AF0C5] border-[#5ED29C]/55' },
+];
+
 export const CitizenSosModule: React.FC<CitizenSosModuleProps> = ({
   reports,
   isLiveBackend,
@@ -51,11 +78,24 @@ export const CitizenSosModule: React.FC<CitizenSosModuleProps> = ({
   const [incidentType, setIncidentType] = useState<DisasterType | 'other'>('flood');
   const [urgency, setUrgency] = useState<CitizenSosReport['urgency']>('high');
   const [sectorIndex, setSectorIndex] = useState(0);
+  const [customLocation, setCustomLocation] = useState(PRAYAGRAJ_SECTORS[0].name);
+  const [coords, setCoords] = useState<[number, number]>(PRAYAGRAJ_SECTORS[0].coords);
+  const [gpsStatus, setGpsStatus] = useState<string | null>(null);
   const [address, setAddress] = useState('');
   const [description, setDescription] = useState('');
   const [reporterName, setReporterName] = useState('');
   const [reporterContact, setReporterContact] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  const counts = useMemo(
+    () => ({
+      total: reports.length,
+      unverified: reports.filter((r) => r.status === 'unverified').length,
+      verified: reports.filter((r) => r.status === 'verified').length,
+      resolved: reports.filter((r) => r.status === 'resolved').length,
+    }),
+    [reports]
+  );
 
   const filtered = useMemo(() => {
     return reports.filter((r) => {
@@ -65,10 +105,38 @@ export const CitizenSosModule: React.FC<CitizenSosModuleProps> = ({
     });
   }, [reports, statusFilter, urgencyFilter]);
 
+  const handleSectorChange = (idx: number) => {
+    setSectorIndex(idx);
+    const sec = PRAYAGRAJ_SECTORS[idx] || PRAYAGRAJ_SECTORS[0];
+    setCustomLocation(sec.name);
+    setCoords(sec.coords);
+    setGpsStatus(null);
+  };
+
+  const handleDetectGps = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setGpsStatus('Geolocation unavailable in this browser.');
+      return;
+    }
+    setGpsStatus('Detecting GPS...');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setCoords([
+          Number(pos.coords.latitude.toFixed(4)),
+          Number(pos.coords.longitude.toFixed(4)),
+        ]);
+        setGpsStatus('GPS coordinates captured');
+      },
+      () => {
+        setGpsStatus('GPS permission declined — using selected sector coordinates.');
+      },
+      { timeout: 5000 }
+    );
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || !description.trim()) return;
-    const sec = PRAYAGRAJ_SECTORS[sectorIndex] || PRAYAGRAJ_SECTORS[0];
+    if (!title.trim() || !description.trim() || !customLocation.trim()) return;
     setSubmitting(true);
     try {
       await onCreateSos({
@@ -76,9 +144,9 @@ export const CitizenSosModule: React.FC<CitizenSosModuleProps> = ({
         incidentType,
         description: description.trim(),
         location: {
-          name: sec.name,
-          address: address.trim() || `${sec.name}, Prayagraj`,
-          coordinates: sec.coords,
+          name: customLocation.trim(),
+          address: address.trim() || `${customLocation.trim()}, Prayagraj`,
+          coordinates: coords,
         },
         urgency,
         reporterName: reporterName.trim() || 'Citizen Reporter',
@@ -89,6 +157,7 @@ export const CitizenSosModule: React.FC<CitizenSosModuleProps> = ({
       setDescription('');
       setReporterName('');
       setReporterContact('');
+      setGpsStatus(null);
       setShowForm(false);
     } finally {
       setSubmitting(false);
@@ -99,11 +168,11 @@ export const CitizenSosModule: React.FC<CitizenSosModuleProps> = ({
     <div className="space-y-5">
       <PageHeader
         icon={<AlertOctagon className="w-3.5 h-3.5 text-rose-400" />}
-        eyebrow="CITIZEN SOS & TRIAGE QUEUE"
-        title="Citizen Emergency Requests & Verification"
-        description="Receive georeferenced SOS distress calls, prioritize urgent extractions, and track verification & field resolution."
+        eyebrow="EMERGENCY SOS & TRIAGE QUEUE"
+        title="Emergency SOS Requests & Dispatch"
+        description="Log location-tagged SOS requests, choose priority and hazard category, and verify requests for field rescue."
         badges={
-          <span className="px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/10 font-mono text-[10px] font-semibold text-white/80 uppercase">
+          <span className="px-2.5 py-0.5 rounded-full bg-[#10251D] border border-[#5ED29C]/35 font-mono text-[10px] font-semibold text-[#9AF0C5] uppercase">
             {isLiveBackend ? 'Synced with /api/reports' : 'Local Demo Queue'}
           </span>
         }
@@ -114,10 +183,32 @@ export const CitizenSosModule: React.FC<CitizenSosModuleProps> = ({
             className="aegis-btn-primary px-5 py-2.5 rounded-full text-xs cursor-pointer"
           >
             <Plus className="w-4 h-4" />
-            <span>{showForm ? 'Close Form' : 'Submit Citizen SOS'}</span>
+            <span>{showForm ? 'Close SOS Form' : 'New SOS Request'}</span>
           </button>
         }
       />
+
+      {/* SOS Queue Metrics */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        {[
+          { label: 'Total Requests', val: counts.total, color: 'text-[#F5F8F6]' },
+          { label: 'Pending Triage', val: counts.unverified, color: 'text-amber-300' },
+          { label: 'Verified Active', val: counts.verified, color: 'text-[#53D9D0]' },
+          { label: 'Resolved', val: counts.resolved, color: 'text-[#5ED29C]' },
+        ].map((item, idx) => (
+          <AegisCard
+            key={item.label}
+            reveal
+            revealDelayMs={idx * 55}
+            className="p-4 flex items-center justify-between"
+          >
+            <span className="eyebrow-label text-[#A5B3AC]">{item.label}</span>
+            <span className={`metric-number-compact ${item.color}`}>
+              <AnimatedCounter value={item.val} />
+            </span>
+          </AegisCard>
+        ))}
+      </div>
 
       {/* New SOS Submission Drawer */}
       <AnimatePresence initial={false}>
@@ -128,16 +219,67 @@ export const CitizenSosModule: React.FC<CitizenSosModuleProps> = ({
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: MOTION_DURATIONS.base, ease: MOTION_EASE.tactical }}
             onSubmit={handleSubmit}
-            className="aegis-card aegis-card-featured p-5 space-y-4"
+            className="aegis-card aegis-card-featured p-5 sm:p-6 space-y-4"
           >
-            <div className="flex items-center gap-2.5">
-              <ShieldAlert className="w-4 h-4 text-[#5ED29C]" />
-              <span className="card-heading text-[#F4F7F5]">Log Emergency Request</span>
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <ShieldAlert className="w-4 h-4 text-[#53D9D0]" />
+                <span className="card-heading text-[#F5F8F6]">Submit Emergency SOS Request</span>
+              </div>
+              <span className="font-mono text-[11px] text-[#5ED29C] tabular-nums">
+                {coords[0].toFixed(4)}°N, {coords[1].toFixed(4)}°E
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="eyebrow-label text-[#A5B3AC] block mb-2">
+                  Emergency Category
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  {EMERGENCY_CATEGORIES.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => setIncidentType(cat.id)}
+                      className={`px-3 py-2 rounded-xl border text-xs font-semibold transition-colors cursor-pointer ${
+                        incidentType === cat.id
+                          ? 'bg-[#10251D] text-[#9AF0C5] border-[#5ED29C]/60'
+                          : 'bg-[#070B0A] text-[#A5B3AC] border-white/10 hover:text-white'
+                      }`}
+                    >
+                      {cat.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="eyebrow-label text-[#A5B3AC] block mb-2">
+                  Priority Level
+                </label>
+                <div className="grid grid-cols-4 gap-2">
+                  {PRIORITY_OPTIONS.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setUrgency(p.id)}
+                      className={`px-2 py-2 rounded-xl border text-xs font-mono font-bold uppercase transition-colors cursor-pointer ${
+                        urgency === p.id
+                          ? p.activeClass
+                          : 'bg-[#070B0A] text-[#A5B3AC] border-white/10 hover:text-white'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-              <div className="md:col-span-2">
-                <label htmlFor="sos-title" className="eyebrow-label text-white/60 block mb-1.5">
+              <div>
+                <label htmlFor="sos-title" className="eyebrow-label text-[#A5B3AC] block mb-1.5">
                   Emergency Summary
                 </label>
                 <input
@@ -146,39 +288,20 @@ export const CitizenSosModule: React.FC<CitizenSosModuleProps> = ({
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Family trapped on roof near Daraganj Lane"
+                  placeholder="e.g. Family trapped on roof near Daraganj"
                   className="aegis-input w-full px-3.5 py-2.5"
                 />
               </div>
-              <div>
-                <label htmlFor="sos-urgency" className="eyebrow-label text-white/60 block mb-1.5">
-                  Urgency Level
-                </label>
-                <select
-                  id="sos-urgency"
-                  aria-label="Urgency"
-                  value={urgency}
-                  onChange={(e) => setUrgency(e.target.value as CitizenSosReport['urgency'])}
-                  className="aegis-input w-full px-3.5 py-2.5"
-                >
-                  <option value="critical">Critical Urgency</option>
-                  <option value="high">High Urgency</option>
-                  <option value="medium">Medium Urgency</option>
-                  <option value="low">Low Urgency</option>
-                </select>
-              </div>
-            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
               <div>
-                <label htmlFor="sos-sector" className="eyebrow-label text-white/60 block mb-1.5">
-                  Prayagraj Sector
+                <label htmlFor="sos-sector" className="eyebrow-label text-[#A5B3AC] block mb-1.5">
+                  Sector Preset
                 </label>
                 <select
                   id="sos-sector"
                   aria-label="Prayagraj sector"
                   value={sectorIndex}
-                  onChange={(e) => setSectorIndex(Number(e.target.value))}
+                  onChange={(e) => handleSectorChange(Number(e.target.value))}
                   className="aegis-input w-full px-3.5 py-2.5"
                 >
                   {PRAYAGRAJ_SECTORS.map((sec, idx) => (
@@ -188,56 +311,71 @@ export const CitizenSosModule: React.FC<CitizenSosModuleProps> = ({
                   ))}
                 </select>
               </div>
+
               <div>
-                <label htmlFor="sos-hazard" className="eyebrow-label text-white/60 block mb-1.5">
-                  Hazard Type
+                <label htmlFor="sos-location" className="eyebrow-label text-[#A5B3AC] block mb-1.5">
+                  Location Input
                 </label>
-                <select
-                  id="sos-hazard"
-                  aria-label="Hazard type"
-                  value={incidentType}
-                  onChange={(e) => setIncidentType(e.target.value as DisasterType | 'other')}
+                <div className="flex gap-2">
+                  <input
+                    id="sos-location"
+                    type="text"
+                    required
+                    value={customLocation}
+                    onChange={(e) => setCustomLocation(e.target.value)}
+                    placeholder="Enter street, ghat, or ward"
+                    className="aegis-input w-full px-3.5 py-2.5"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleDetectGps}
+                    title="Detect GPS coordinates"
+                    className="aegis-btn-secondary px-3 py-2 rounded-xl text-xs shrink-0 cursor-pointer"
+                  >
+                    <Crosshair className="w-3.5 h-3.5 text-[#53D9D0]" />
+                  </button>
+                </div>
+                {gpsStatus && (
+                  <span className="text-[10px] font-mono text-[#53D9D0] mt-1 block">
+                    {gpsStatus}
+                  </span>
+                )}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+              <div className="md:col-span-2">
+                <label htmlFor="sos-desc" className="eyebrow-label text-[#A5B3AC] block mb-1.5">
+                  Situation Details
+                </label>
+                <textarea
+                  id="sos-desc"
+                  required
+                  rows={2}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Describe water depth, stranded people count, medical needs..."
                   className="aegis-input w-full px-3.5 py-2.5"
-                >
-                  <option value="flood">Flood / Inundation</option>
-                  <option value="severe_weather">Power / Storm Hazard</option>
-                  <option value="landslide">Embankment Collapse</option>
-                  <option value="other">Medical / Other</option>
-                </select>
+                />
               </div>
               <div>
-                <label htmlFor="sos-address" className="eyebrow-label text-white/60 block mb-1.5">
-                  Landmark / Address
+                <label htmlFor="sos-address" className="eyebrow-label text-[#A5B3AC] block mb-1.5">
+                  Landmark (Optional)
                 </label>
                 <input
                   id="sos-address"
                   type="text"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  placeholder="Landmark / street address"
+                  placeholder="Nearest landmark"
                   className="aegis-input w-full px-3.5 py-2.5"
                 />
               </div>
             </div>
 
-            <div>
-              <label htmlFor="sos-desc" className="eyebrow-label text-white/60 block mb-1.5">
-                Situation Details
-              </label>
-              <textarea
-                id="sos-desc"
-                required
-                rows={2}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Describe water depth, number of stranded people, medical needs..."
-                className="aegis-input w-full px-3.5 py-2.5"
-              />
-            </div>
-
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-end">
               <div>
-                <label htmlFor="sos-name" className="eyebrow-label text-white/60 block mb-1.5">
+                <label htmlFor="sos-name" className="eyebrow-label text-[#A5B3AC] block mb-1.5">
                   Reporter Name (Optional)
                 </label>
                 <input
@@ -250,7 +388,7 @@ export const CitizenSosModule: React.FC<CitizenSosModuleProps> = ({
                 />
               </div>
               <div>
-                <label htmlFor="sos-phone" className="eyebrow-label text-white/60 block mb-1.5">
+                <label htmlFor="sos-phone" className="eyebrow-label text-[#A5B3AC] block mb-1.5">
                   Contact Phone (Optional)
                 </label>
                 <input
@@ -286,7 +424,7 @@ export const CitizenSosModule: React.FC<CitizenSosModuleProps> = ({
                 type="button"
                 onClick={() => setStatusFilter(st)}
                 className={`relative px-3 py-1.5 rounded-lg text-[11px] font-jakarta uppercase tracking-wider cursor-pointer transition-colors ${
-                  active ? 'text-[#070B0A] font-bold' : 'text-white/65 hover:text-white'
+                  active ? 'text-[#070B0A] font-bold' : 'text-[#A5B3AC] hover:text-white'
                 }`}
               >
                 {active && (
@@ -346,7 +484,7 @@ export const CitizenSosModule: React.FC<CitizenSosModuleProps> = ({
                     >
                       {rep.urgency}
                     </span>
-                    <span className="font-mono text-[11px] text-white/55">{rep.id}</span>
+                    <span className="font-mono text-[11px] text-[#A5B3AC]">{rep.id}</span>
                     {rep.isDemoScenario && (
                       <span className="px-2 py-0.5 rounded bg-white/[0.06] font-mono text-[10px] text-amber-300 uppercase">
                         Demo
@@ -359,7 +497,7 @@ export const CitizenSosModule: React.FC<CitizenSosModuleProps> = ({
                       rep.status === 'resolved'
                         ? 'bg-[#5ED29C]/15 text-[#5ED29C]'
                         : rep.status === 'verified'
-                        ? 'bg-sky-500/15 text-sky-300'
+                        ? 'bg-[#53D9D0]/15 text-[#53D9D0]'
                         : rep.status === 'rejected'
                         ? 'bg-white/10 text-white/55'
                         : 'bg-amber-500/15 text-amber-300'
@@ -369,18 +507,18 @@ export const CitizenSosModule: React.FC<CitizenSosModuleProps> = ({
                   </span>
                 </div>
 
-                <h3 className="card-heading text-[#F4F7F5] mb-1.5">{rep.title}</h3>
+                <h3 className="card-heading text-[#F5F8F6] mb-1.5">{rep.title}</h3>
                 <p className="secondary-copy mb-3.5">{rep.description}</p>
 
                 <div className="aegis-well p-3 text-xs space-y-1.5">
-                  <div className="flex items-center gap-2 text-white/85 font-medium">
+                  <div className="flex items-center gap-2 text-[#F5F8F6]/90 font-medium">
                     <MapPin className="w-3.5 h-3.5 text-[#5ED29C] shrink-0" />
                     <span>
                       {rep.location.name}
                       {rep.location.address ? ` — ${rep.location.address}` : ''}
                     </span>
                   </div>
-                  <div className="flex flex-wrap justify-between gap-2 font-mono text-[11px] text-white/60 tabular-nums">
+                  <div className="flex flex-wrap justify-between gap-2 font-mono text-[11px] text-[#A5B3AC] tabular-nums">
                     <span>
                       Reporter: {rep.reporterName || 'Anonymous'} ({rep.reporterContact || 'N/A'})
                     </span>
@@ -390,7 +528,7 @@ export const CitizenSosModule: React.FC<CitizenSosModuleProps> = ({
               </div>
 
               <div className="pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono text-[11px] text-white/55 tabular-nums">
+                <span className="font-mono text-[11px] text-[#A5B3AC] tabular-nums">
                   Coords: {rep.location.coordinates[0].toFixed(4)},{' '}
                   {rep.location.coordinates[1].toFixed(4)}
                 </span>
@@ -407,7 +545,7 @@ export const CitizenSosModule: React.FC<CitizenSosModuleProps> = ({
                       <button
                         type="button"
                         onClick={() => onUpdateStatus(rep.id, 'rejected')}
-                        className="px-3 py-1.5 rounded-xl bg-[#121C18] hover:bg-rose-950/50 border border-white/10 hover:border-rose-500/35 text-[11px] text-white/75 hover:text-rose-300 font-semibold transition-colors cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-[#10251D] hover:bg-rose-950/50 border border-white/10 hover:border-rose-500/35 text-[11px] text-[#A5B3AC] hover:text-rose-300 font-semibold transition-colors cursor-pointer"
                       >
                         Reject
                       </button>

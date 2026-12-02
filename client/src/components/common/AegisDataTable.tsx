@@ -163,7 +163,7 @@ export function AegisDataTable<T>({
                     opacity: isVisible ? 1 : 0,
                   }
             }
-            className="sticky top-0 z-10 bg-[#101916]/95 backdrop-blur-md border-b border-white/12"
+            className="sticky top-0 z-10 bg-[#10251D]/95 backdrop-blur-md border-b border-[#5ED29C]/20 shadow-[0_6px_18px_-10px_rgba(0,0,0,0.8)]"
           >
             <tr>
               {columns.map((col) => {
@@ -180,7 +180,7 @@ export function AegisDataTable<T>({
                   <th
                     key={col.key}
                     scope="col"
-                    className={`py-3.5 px-4 sm:px-5 font-jakarta text-[11px] font-bold uppercase tracking-[0.14em] text-white/75 select-none whitespace-nowrap ${alignClass} ${
+                    className={`py-3.5 px-4 sm:px-5 font-jakarta text-[11px] font-bold uppercase tracking-[0.14em] text-[#F5F8F6]/85 select-none whitespace-nowrap ${alignClass} ${
                       col.headerClassName || ''
                     }`}
                   >
@@ -188,8 +188,8 @@ export function AegisDataTable<T>({
                       <button
                         type="button"
                         onClick={() => handleSort(col)}
-                        className={`inline-flex items-center gap-1.5 hover:text-[#5ED29C] transition-colors cursor-pointer ${
-                          isSorted ? 'text-[#5ED29C]' : 'text-white/75'
+                        className={`inline-flex items-center gap-1.5 hover:text-[#53D9D0] transition-colors cursor-pointer ${
+                          isSorted ? 'text-[#5ED29C]' : 'text-[#F5F8F6]/85'
                         }`}
                       >
                         <span>{col.header}</span>
@@ -245,7 +245,7 @@ export function AegisDataTable<T>({
                             opacity: isVisible ? 1 : 0,
                           }
                     }
-                    className={`group hover:bg-[#131E1A] transition-colors ${
+                    className={`group hover:bg-[#10251D]/55 transition-colors ${
                       onRowClick ? 'cursor-pointer' : ''
                     }`}
                   >

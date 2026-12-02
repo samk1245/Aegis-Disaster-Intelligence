@@ -47,18 +47,20 @@ export const MOTION_SPRINGS: Record<'reticle' | 'panel' | 'toggle', Transition> 
 };
 
 export const viewTransitionVariants: Variants = {
-  initial: { opacity: 0 },
+  initial: { opacity: 0, y: 10 },
   animate: {
     opacity: 1,
+    y: 0,
     transition: {
-      duration: 0.22,
+      duration: 0.26,
       ease: MOTION_EASE.tactical,
     },
   },
   exit: {
     opacity: 0,
+    y: -6,
     transition: {
-      duration: 0.12,
+      duration: 0.14,
       ease: MOTION_EASE.exit,
     },
   },
@@ -183,17 +185,17 @@ export const modalPanelVariants: Variants = {
 };
 
 export const toastVariants: Variants = {
-  initial: { opacity: 0, y: -10, scale: 0.97 },
+  initial: { opacity: 0, x: 24, scale: 0.96 },
   animate: {
     opacity: 1,
-    y: 0,
+    x: 0,
     scale: 1,
     transition: MOTION_SPRINGS.reticle,
   },
   exit: {
     opacity: 0,
-    y: -6,
-    scale: 0.98,
+    x: 20,
+    scale: 0.97,
     transition: { duration: MOTION_DURATIONS.exitFast, ease: MOTION_EASE.exit },
   },
 };

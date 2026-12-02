@@ -7,6 +7,8 @@ interface ScrollRevealProps {
   delayMs?: number;
   durationMs?: number;
   yOffset?: number;
+  xOffset?: number;
+  direction?: 'up' | 'left' | 'right';
   scaleFrom?: number;
   threshold?: number;
   as?: 'div' | 'section' | 'article';
@@ -14,7 +16,7 @@ interface ScrollRevealProps {
 
 /**
  * Unified GPU-composited scroll reveal wrapper backed by IntersectionObserver.
- * - Smoothly animates opacity, vertical translation (20-30px), and subtle scale (0.98 -> 1).
+ * - Smoothly animates opacity, directional translation, and subtle scale (0.98 -> 1).
  * - Uses cubic-bezier(0.16, 1, 0.3, 1) and respects prefers-reduced-motion.
  */
 export const ScrollReveal: React.FC<ScrollRevealProps> = ({
@@ -23,6 +25,8 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
   delayMs = 0,
   durationMs = 620,
   yOffset = 24,
+  xOffset = 32,
+  direction = 'up',
   scaleFrom = 0.98,
   threshold = 0.04,
   as = 'div',
@@ -33,6 +37,13 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
 
   const Component = as;
   const clampedDelay = Math.min(delayMs, 360);
+
+  const initialTransform =
+    direction === 'left'
+      ? `translate3d(-${xOffset}px, 0, 0) scale(${scaleFrom})`
+      : direction === 'right'
+      ? `translate3d(${xOffset}px, 0, 0) scale(${scaleFrom})`
+      : `translate3d(0, ${yOffset}px, 0) scale(${scaleFrom})`;
 
   return (
     <Component
@@ -47,7 +58,7 @@ export const ScrollReveal: React.FC<ScrollRevealProps> = ({
               transitionDelay: isVisible ? `${clampedDelay}ms` : '0ms',
               transform: isVisible
                 ? 'translate3d(0, 0, 0) scale(1)'
-                : `translate3d(0, ${yOffset}px, 0) scale(${scaleFrom})`,
+                : initialTransform,
               opacity: isVisible ? 1 : 0,
             }
       }

@@ -157,9 +157,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   <motion.span
                     layoutId={isCollapsed ? 'activeNavCollapsed' : 'activeNavExpanded'}
                     transition={MOTION_SPRINGS.reticle}
-                    className="absolute inset-0 rounded-xl bg-[#121C18] border border-white/15 pointer-events-none"
+                    className="absolute inset-0 rounded-xl bg-[#10251D] border border-[#5ED29C]/30 pointer-events-none"
                   >
-                    <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r bg-[#5ED29C]" />
+                    <span className="absolute left-0 top-2 bottom-2 w-0.5 rounded-r bg-gradient-to-b from-[#5ED29C] to-[#53D9D0]" />
                   </motion.span>
                 )}
 

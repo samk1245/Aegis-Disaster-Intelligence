@@ -104,16 +104,18 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({ onOpenDashboard })
                     e.preventDefault();
                     scrollToSection(item.id);
                   }}
-                  className={`relative font-jakarta text-xs font-semibold tracking-[0.15em] transition-colors duration-200 py-1 ${
-                    isActive ? 'text-[#5ED29C]' : 'text-white/75 hover:text-[#F4F7F5]'
+                  className={`relative font-jakarta text-xs font-semibold tracking-[0.15em] transition-colors duration-200 py-1.5 ${
+                    isActive ? 'text-[#9AF0C5]' : 'text-[#A5B3AC] hover:text-[#F5F8F6]'
                   }`}
                 >
                   {item.label}
-                  <span
-                    className={`absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-[#5ED29C] transition-transform duration-300 origin-left ${
-                      isActive ? 'scale-x-100' : 'scale-x-0'
-                    }`}
-                  />
+                  {isActive && (
+                    <motion.span
+                      layoutId="landing-nav-indicator"
+                      transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                      className="absolute left-0 right-0 -bottom-0.5 h-[2px] rounded-full bg-gradient-to-r from-[#5ED29C] to-[#53D9D0]"
+                    />
+                  )}
                 </a>
               );
             })}
@@ -124,7 +126,7 @@ export const LandingHeader: React.FC<LandingHeaderProps> = ({ onOpenDashboard })
             <button
               type="button"
               onClick={onOpenDashboard}
-              className="hidden md:inline-flex group items-center gap-2 px-4 py-2 rounded-full bg-[#0D1412]/90 hover:bg-[#5ED29C] text-[#F4F7F5] hover:text-[#070B0A] border border-white/15 hover:border-[#5ED29C] font-jakarta text-xs font-semibold tracking-[0.12em] transition-all duration-200 cursor-pointer"
+              className="aegis-btn-primary hidden md:inline-flex group px-4 py-2 rounded-full text-xs cursor-pointer"
             >
               <span>OPEN DASHBOARD</span>
               <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />

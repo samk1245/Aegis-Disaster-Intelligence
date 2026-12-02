@@ -23,7 +23,7 @@ export const ScrollProgressBar: React.FC<ScrollProgressBarProps> = ({ className 
     <motion.div
       aria-hidden="true"
       style={{ scaleX }}
-      className={`fixed top-0 left-0 right-0 h-[2px] origin-left z-[80] bg-gradient-to-r from-[#5ED29C] via-[#80E8B5] to-[#5ED29C] pointer-events-none ${className}`}
+      className={`fixed top-0 left-0 right-0 h-[2px] origin-left z-[80] bg-gradient-to-r from-[#5ED29C] via-[#9AF0C5] to-[#53D9D0] pointer-events-none ${className}`}
     />
   );
 };
