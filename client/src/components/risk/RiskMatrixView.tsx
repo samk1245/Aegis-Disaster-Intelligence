@@ -30,7 +30,13 @@ import {
   WaterGaugeReading,
   WeatherTelemetrySnapshot,
 } from '../../types/disaster';
-import { getDisasterMeta } from '../../utils/disasterUtils';
+import {
+  formatDistance,
+  formatSpeed,
+  formatTemp,
+  getDisasterMeta,
+  RiskTier,
+} from '../../utils/disasterUtils';
 import { fetchLiveWeatherAtCoords } from '../../services/api';
 import { PRAYAGRAJ_CENTER } from '../../data/prayagrajData';
 import { MOTION_DURATIONS, MOTION_EASE } from '../../utils/motionTokens';
@@ -40,6 +46,13 @@ import { ScrollReveal } from '../common/ScrollReveal';
 import { AnimatedCounter } from '../common/AnimatedCounter';
 import { SkeletonBlock } from '../common/SkeletonBlock';
 import { useScrollReveal } from '../../hooks/useScrollReveal';
+import { AegisBadge, RiskTierBadge } from '../common/AegisBadge';
+import { AegisButton } from '../common/AegisButton';
+import { AegisTabs } from '../common/AegisTabs';
+import { AegisSelect } from '../common/AegisSelect';
+import { AegisChartTooltip } from '../common/AegisChartTooltip';
+import { AegisEmptyState } from '../common/AegisEmptyState';
+import { DisasterTypeIcon } from '../common/DisasterIcon';
 
 interface RiskMatrixViewProps {
   risks: RegionalRiskMetric[];
@@ -54,6 +67,8 @@ interface RiskMatrixViewProps {
     issuedBy: string;
   }) => Promise<void>;
   onDismissAlert: (id: string) => void;
+  units?: 'metric' | 'imperial';
+  showDemoBadges?: boolean;
 }
 
 const RiskProgressBar: React.FC<{
@@ -67,7 +82,7 @@ const RiskProgressBar: React.FC<{
   });
 
   return (
-    <div ref={ref} className="w-full h-2 rounded-full bg-[#121C18] overflow-hidden">
+    <div ref={ref} className="w-full h-2 rounded-full bg-[#10201A] overflow-hidden">
       <motion.div
         initial={prefersReducedMotion ? false : { scaleX: 0 }}
         animate={{ scaleX: isVisible ? 1 : 0 }}
@@ -80,7 +95,7 @@ const RiskProgressBar: React.FC<{
           isCritical
             ? 'bg-gradient-to-r from-rose-500 to-rose-400'
             : isHigh
-            ? 'bg-gradient-to-r from-amber-500 to-amber-300'
+            ? 'bg-gradient-to-r from-orange-500 to-amber-400'
             : 'bg-gradient-to-r from-[#5ED29C] to-[#53D9D0]'
         }`}
         style={{ width: `${score}%` }}
@@ -95,10 +110,15 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
   alerts,
   onCreateBroadcast,
   onDismissAlert,
+  units = 'metric',
+  showDemoBadges = true,
 }) => {
   const [selectedGaugeIdx, setSelectedGaugeIdx] = useState(0);
   const [weather, setWeather] = useState<WeatherTelemetrySnapshot | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
+  const [categoryFilter, setCategoryFilter] = useState<
+    'all' | 'Critical' | 'High' | 'Moderate' | 'Low'
+  >('all');
 
   const gaugeReveal = useScrollReveal<HTMLDivElement>({ threshold: 0.06 });
   const forecastReveal = useScrollReveal<HTMLDivElement>({ threshold: 0.06 });
@@ -122,7 +142,8 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
         available: false,
         coordinates: PRAYAGRAJ_CENTER,
         observedAt: new Date().toISOString(),
-        message: 'Backend atmospheric probe offline — start server to query live Open-Meteo / OWM.',
+        message:
+          'Backend atmospheric probe offline — start server to query live Open-Meteo / OWM.',
       });
     } finally {
       setWeatherLoading(false);
@@ -137,11 +158,18 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
   const activeAlerts = alerts.filter((a) => a.active !== false);
   const criticalCount = risks.filter((r) => r.category === 'Critical').length;
 
-  // AI Flood Risk Prediction Model (derived from active gauge stage + observed weather when online)
+  const filteredRisks = useMemo(() => {
+    if (categoryFilter === 'all') return risks;
+    return risks.filter((r) => r.category === categoryFilter);
+  }, [risks, categoryFilter]);
+
+  // AI Flood Risk Prediction Model
   const aiPrediction = useMemo(() => {
     const baseLevel = activeGauge?.currentMeters ?? 84.9;
     const rateMetersHr = (activeGauge?.rateCmPerHour ?? 4.0) / 100;
-    const rainBoost = weather?.available ? Math.min(0.08, (weather.rainfallMm ?? 0) * 0.004) : 0.02;
+    const rainBoost = weather?.available
+      ? Math.min(0.08, (weather.rainfallMm ?? 0) * 0.004)
+      : 0.02;
 
     const observedPoints = (activeGauge?.history || []).slice(-4).map((pt) => ({
       time: pt.time,
@@ -170,11 +198,8 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
     const peakPredicted = series[series.length - 1]?.predicted ?? baseLevel;
     const aboveDanger = peakPredicted - (activeGauge?.dangerMeters ?? 84.73);
     const rainFactor = weather?.available ? Math.min(14, (weather.rainfallMm ?? 0) * 0.8) : 6;
-    const score = Math.min(
-      98,
-      Math.max(42, Math.round(74 + aboveDanger * 28 + rainFactor))
-    );
-    const level = score >= 85 ? 'CRITICAL' : score >= 70 ? 'HIGH' : 'MODERATE';
+    const score = Math.min(98, Math.max(42, Math.round(74 + aboveDanger * 28 + rainFactor)));
+    const level: RiskTier = score >= 85 ? 'critical' : score >= 70 ? 'high' : 'moderate';
 
     return {
       score,
@@ -217,24 +242,32 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
     }
   };
 
+  const toTier = (cat: RegionalRiskMetric['category']): RiskTier => {
+    if (cat === 'Critical') return 'critical';
+    if (cat === 'High') return 'high';
+    if (cat === 'Moderate') return 'moderate';
+    return 'low';
+  };
+
   return (
     <div className="space-y-5">
       <PageHeader
+        compact
         icon={<Activity className="w-3.5 h-3.5" />}
-        eyebrow="AI RISK PREDICTION & HYDROLOGICAL INTELLIGENCE"
+        eyebrow="AI Risk Prediction & Hydrological Intelligence"
         title="Flood Risk Prediction, Water Gauges & Alert Controls"
         description="Live atmospheric telemetry paired with river gauge forecasts, regional risk comparisons, and emergency alert controls."
         actions={
           <div className="aegis-well flex items-center gap-5 px-5 py-3 font-mono tabular-nums">
             <div>
-              <span className="eyebrow-label text-[#A5B3AC] block">THEATERS</span>
+              <span className="eyebrow-label text-[#9AA9A2] block">THEATERS</span>
               <span className="metric-number-compact text-[#5ED29C]">
                 <AnimatedCounter value={risks.length} />
               </span>
             </div>
             <div className="h-9 w-px bg-white/10" />
             <div>
-              <span className="eyebrow-label text-[#A5B3AC] block">CRITICAL</span>
+              <span className="eyebrow-label text-[#9AA9A2] block">CRITICAL</span>
               <span className="metric-number-compact text-rose-300">
                 <AnimatedCounter value={criticalCount} />
               </span>
@@ -262,15 +295,9 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
                 <h2 className="card-heading text-[#F5F8F6]">Atmospheric Probe</h2>
               </div>
               <div className="flex items-center gap-2">
-                <span
-                  className={`px-2.5 py-0.5 rounded-full font-mono text-[10px] font-bold uppercase border ${
-                    weather?.available
-                      ? 'bg-[#10251D] text-[#9AF0C5] border-[#5ED29C]/40'
-                      : 'bg-amber-500/15 text-amber-300 border-amber-500/35'
-                  }`}
-                >
+                <AegisBadge tone={weather?.available ? 'accent' : 'warning'}>
                   {weather?.available ? `LIVE: ${weather.provider}` : 'OFFLINE'}
-                </span>
+                </AegisBadge>
                 <button
                   type="button"
                   onClick={loadPrayagrajWeather}
@@ -293,44 +320,45 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
             ) : weather?.available ? (
               <div className="grid grid-cols-2 gap-3 font-mono tabular-nums">
                 <div className="aegis-well p-3.5">
-                  <span className="eyebrow-label text-[#A5B3AC] block mb-1">TEMPERATURE</span>
+                  <span className="eyebrow-label text-[#9AA9A2] block mb-1">TEMPERATURE</span>
                   <span className="metric-number-compact text-[#F5F8F6]">
-                    {weather.temperatureC ?? '--'}°C
+                    {formatTemp(weather.temperatureC, units)}
                   </span>
                   <span className="block text-[11px] text-[#5ED29C] font-semibold mt-1">
                     {weather.condition || 'Observed'}
                   </span>
                 </div>
                 <div className="aegis-well p-3.5">
-                  <span className="eyebrow-label text-[#A5B3AC] block mb-1">RAINFALL / HUMIDITY</span>
+                  <span className="eyebrow-label text-[#9AA9A2] block mb-1">RAINFALL / HUMIDITY</span>
                   <span className="metric-number-compact text-[#53D9D0]">
                     {weather.rainfallMm ?? 0} mm
                   </span>
-                  <span className="block text-[11px] text-[#A5B3AC] mt-1">
+                  <span className="block text-[11px] text-[#9AA9A2] mt-1">
                     Humidity {weather.humidity ?? '--'}%
                   </span>
                 </div>
                 <div className="aegis-well p-3.5">
-                  <span className="eyebrow-label text-[#A5B3AC] block mb-1">WIND / GUST</span>
+                  <span className="eyebrow-label text-[#9AA9A2] block mb-1">WIND / GUST</span>
                   <span className="text-sm font-bold text-[#F5F8F6]">
-                    {weather.windSpeedKph ?? '--'} / {weather.gustKph ?? '--'} km/h
+                    {formatSpeed(weather.windSpeedKph, units)} /{' '}
+                    {formatSpeed(weather.gustKph, units)}
                   </span>
                 </div>
                 <div className="aegis-well p-3.5">
-                  <span className="eyebrow-label text-[#A5B3AC] block mb-1">PRESSURE</span>
-                  <span className="text-sm font-bold text-amber-300">
+                  <span className="eyebrow-label text-[#9AA9A2] block mb-1">PRESSURE</span>
+                  <span className="text-sm font-bold text-orange-300">
                     {weather.pressureHpa ?? '--'} hPa
                   </span>
                 </div>
               </div>
             ) : (
-              <div className="aegis-well p-4 text-xs text-[#A5B3AC] leading-relaxed">
+              <div className="aegis-well p-4 text-xs text-[#9AA9A2] leading-relaxed">
                 {weather?.message}
               </div>
             )}
           </div>
 
-          <div className="mt-4 pt-3 border-t border-white/10 text-[11px] font-mono text-[#A5B3AC] flex justify-between">
+          <div className="mt-4 pt-3 border-t border-white/10 text-[11px] font-mono text-[#9AA9A2] flex justify-between">
             <span>25.4358°N, 81.8463°E</span>
             <span>
               {weather?.observedAt
@@ -341,7 +369,7 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
         </AegisCard>
 
         {/* Ganga / Yamuna Water-Level Gauge Monitor */}
-        <ScrollReveal delayMs={80} className="lg:col-span-7">
+        <ScrollReveal delayMs={70} className="lg:col-span-7">
           <div ref={gaugeReveal.ref} className="aegis-card p-5 h-full flex flex-col justify-between">
             <div>
               <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
@@ -349,12 +377,8 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
                   <span className="p-1.5 rounded-lg bg-[#10251D] border border-white/10">
                     <Waves className="w-4 h-4 text-[#5ED29C]" />
                   </span>
-                  <h2 className="card-heading text-[#F5F8F6]">
-                    River Water-Level Trends
-                  </h2>
-                  <span className="px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 font-mono text-[10px] text-amber-300 uppercase">
-                    Demo Gauge Series
-                  </span>
+                  <h2 className="card-heading text-[#F5F8F6]">River Water-Level Trends</h2>
+                  {showDemoBadges && <AegisBadge tone="warning">Demo Gauge Series</AegisBadge>}
                 </div>
 
                 <div className="flex flex-wrap gap-1.5">
@@ -366,7 +390,7 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
                       className={`px-3 py-1.5 rounded-xl text-[11px] font-mono transition-colors cursor-pointer ${
                         idx === selectedGaugeIdx
                           ? 'bg-[#5ED29C] text-[#070B0A] font-bold'
-                          : 'bg-[#070B0A] text-[#A5B3AC] border border-white/10 hover:text-white'
+                          : 'bg-[#080D0B] text-[#9AA9A2] border border-white/10 hover:text-white'
                       }`}
                     >
                       {g.station}
@@ -379,7 +403,7 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
                 <>
                   <div className="grid grid-cols-3 gap-3 mb-4 font-mono tabular-nums">
                     <div className="aegis-well p-3.5">
-                      <span className="eyebrow-label text-[#A5B3AC] block mb-1">CURRENT LEVEL</span>
+                      <span className="eyebrow-label text-[#9AA9A2] block mb-1">CURRENT LEVEL</span>
                       <span
                         className={`metric-number-compact ${
                           activeGauge.currentMeters >= activeGauge.dangerMeters
@@ -387,17 +411,17 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
                             : 'text-[#5ED29C]'
                         }`}
                       >
-                        {activeGauge.currentMeters.toFixed(2)} m
+                        {formatDistance(activeGauge.currentMeters, units)}
                       </span>
                     </div>
                     <div className="aegis-well p-3.5">
-                      <span className="eyebrow-label text-[#A5B3AC] block mb-1">DANGER MARK</span>
-                      <span className="metric-number-compact text-amber-300">
-                        {activeGauge.dangerMeters.toFixed(2)} m
+                      <span className="eyebrow-label text-[#9AA9A2] block mb-1">DANGER MARK</span>
+                      <span className="metric-number-compact text-orange-300">
+                        {formatDistance(activeGauge.dangerMeters, units)}
                       </span>
                     </div>
                     <div className="aegis-well p-3.5">
-                      <span className="eyebrow-label text-[#A5B3AC] block mb-1">RISE RATE</span>
+                      <span className="eyebrow-label text-[#9AA9A2] block mb-1">RISE RATE</span>
                       <span className="metric-number-compact text-[#53D9D0]">
                         +{activeGauge.rateCmPerHour} cm/hr
                       </span>
@@ -419,33 +443,27 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
                           </defs>
                           <XAxis
                             dataKey="time"
-                            stroke="rgba(255,255,255,0.2)"
-                            tick={{ fontSize: 11, fill: '#A5B3AC' }}
+                            stroke="rgba(255,255,255,0.18)"
+                            tick={{ fontSize: 11, fill: '#9AA9A2' }}
                             tickLine={false}
                           />
                           <YAxis
-                            domain={[82.5, 86.0]}
-                            stroke="rgba(255,255,255,0.2)"
-                            tick={{ fontSize: 11, fill: '#A5B3AC' }}
+                            domain={['dataMin - 0.3', (max: number) => Math.max(86.0, Number((max + 0.3).toFixed(1)))]}
+                            stroke="rgba(255,255,255,0.18)"
+                            tick={{ fontSize: 11, fill: '#9AA9A2' }}
                             tickLine={false}
                           />
-                          <Tooltip
-                            contentStyle={{
-                              backgroundColor: '#0D1412',
-                              border: '1px solid rgba(94,210,156,0.25)',
-                              borderRadius: '10px',
-                              fontSize: '11px',
-                            }}
-                          />
+                          <Tooltip content={<AegisChartTooltip unitSuffix=" m" />} />
                           <ReferenceLine
                             y={activeGauge.dangerMeters}
-                            stroke="#f43f5e"
+                            stroke="#F43F5E"
                             strokeDasharray="4 4"
-                            label={{ value: 'Danger 84.73m', fill: '#fda4af', fontSize: 10 }}
+                            label={{ value: 'Danger 84.73m', fill: '#FDA4AF', fontSize: 10 }}
                           />
                           <Area
                             type="monotone"
                             dataKey="level"
+                            name="Stage Level"
                             stroke="#5ED29C"
                             strokeWidth={2.2}
                             fill="url(#riverGaugeGrad)"
@@ -464,7 +482,7 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
       </div>
 
       {/* AI Flood Risk Prediction & Regional Comparison */}
-      <ScrollReveal yOffset={18} durationMs={580}>
+      <ScrollReveal yOffset={16} durationMs={520}>
         <div ref={forecastReveal.ref} className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <AegisCard variant="featured" className="lg:col-span-7 p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -473,44 +491,35 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
                   <BrainCircuit className="w-4 h-4 text-[#53D9D0]" />
                 </span>
                 <div>
-                  <h2 className="card-heading text-[#F5F8F6]">
-                    AI 6-Hour Flood Risk Forecast
-                  </h2>
-                  <p className="text-[11px] text-[#A5B3AC]">
-                    Projected crest for {activeGauge?.station} combining river rise rate + weather input
+                  <h2 className="card-heading text-[#F5F8F6]">AI 6-Hour Flood Risk Forecast</h2>
+                  <p className="text-[11px] text-[#9AA9A2]">
+                    Projected crest for {activeGauge?.station} combining river rise rate + weather
+                    input
                   </p>
                 </div>
               </div>
-              <span className="px-2.5 py-0.5 rounded-full bg-amber-500/15 border border-amber-500/35 font-mono text-[10px] font-bold text-amber-300 uppercase">
-                Model Forecast • Demo Projection
-              </span>
+              {showDemoBadges && (
+                <AegisBadge tone="warning">Model Forecast • Demo Projection</AegisBadge>
+              )}
             </div>
 
             <div className="grid grid-cols-3 gap-3 font-mono tabular-nums">
               <div className="aegis-well p-3.5">
-                <span className="eyebrow-label text-[#A5B3AC] block mb-1">FLOOD RISK SCORE</span>
+                <span className="eyebrow-label text-[#9AA9A2] block mb-1">FLOOD RISK SCORE</span>
                 <span className="metric-number-compact aegis-gradient-text">
                   <AnimatedCounter value={aiPrediction.score} suffix="/100" />
                 </span>
               </div>
               <div className="aegis-well p-3.5">
-                <span className="eyebrow-label text-[#A5B3AC] block mb-1">RISK LEVEL</span>
-                <span
-                  className={`metric-number-compact ${
-                    aiPrediction.level === 'CRITICAL'
-                      ? 'text-rose-300'
-                      : aiPrediction.level === 'HIGH'
-                      ? 'text-amber-300'
-                      : 'text-[#5ED29C]'
-                  }`}
-                >
-                  {aiPrediction.level}
-                </span>
+                <span className="eyebrow-label text-[#9AA9A2] block mb-1">RISK TIER</span>
+                <div className="mt-1">
+                  <RiskTierBadge tier={aiPrediction.level} />
+                </div>
               </div>
               <div className="aegis-well p-3.5">
-                <span className="eyebrow-label text-[#A5B3AC] block mb-1">+6H PROJECTED</span>
+                <span className="eyebrow-label text-[#9AA9A2] block mb-1">+6H PROJECTED</span>
                 <span className="metric-number-compact text-[#53D9D0]">
-                  {aiPrediction.peakPredicted.toFixed(2)} m
+                  {formatDistance(aiPrediction.peakPredicted, units)}
                 </span>
               </div>
             </div>
@@ -530,33 +539,26 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
                     </defs>
                     <XAxis
                       dataKey="time"
-                      stroke="rgba(255,255,255,0.2)"
-                      tick={{ fontSize: 11, fill: '#A5B3AC' }}
+                      stroke="rgba(255,255,255,0.18)"
+                      tick={{ fontSize: 11, fill: '#9AA9A2' }}
                       tickLine={false}
                     />
                     <YAxis
-                      domain={[83.0, 86.2]}
-                      stroke="rgba(255,255,255,0.2)"
-                      tick={{ fontSize: 11, fill: '#A5B3AC' }}
+                      domain={['dataMin - 0.3', (max: number) => Math.max(86.2, Number((max + 0.3).toFixed(1)))]}
+                      stroke="rgba(255,255,255,0.18)"
+                      tick={{ fontSize: 11, fill: '#9AA9A2' }}
                       tickLine={false}
                     />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: '#0D1412',
-                        border: '1px solid rgba(83,217,208,0.35)',
-                        borderRadius: '10px',
-                        fontSize: '11px',
-                      }}
-                    />
+                    <Tooltip content={<AegisChartTooltip unitSuffix=" m" />} />
                     <ReferenceLine
                       y={activeGauge?.dangerMeters ?? 84.73}
-                      stroke="#f43f5e"
+                      stroke="#F43F5E"
                       strokeDasharray="4 4"
                     />
                     <Area
                       type="monotone"
                       dataKey="observed"
-                      name="Observed Gauge (Demo)"
+                      name="Observed Gauge"
                       stroke="#5ED29C"
                       strokeWidth={2}
                       fill="transparent"
@@ -585,13 +587,11 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
             <div className="flex items-center justify-between gap-2 mb-3">
               <div>
                 <h2 className="card-heading text-[#F5F8F6]">Risk Score Comparison</h2>
-                <p className="text-[11px] text-[#A5B3AC]">
+                <p className="text-[11px] text-[#9AA9A2]">
                   Composite vs environmental threat across monitored sectors
                 </p>
               </div>
-              <span className="font-mono text-[10px] text-[#53D9D0] uppercase font-bold">
-                0–100 SCALE
-              </span>
+              <AegisBadge tone="cyan">0–100 SCALE</AegisBadge>
             </div>
 
             <div className="h-64 w-full">
@@ -603,24 +603,17 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
                   >
                     <XAxis
                       dataKey="name"
-                      stroke="rgba(255,255,255,0.2)"
-                      tick={{ fontSize: 11, fill: '#A5B3AC' }}
+                      stroke="rgba(255,255,255,0.18)"
+                      tick={{ fontSize: 11, fill: '#9AA9A2' }}
                       tickLine={false}
                     />
                     <YAxis
                       domain={[0, 100]}
-                      stroke="rgba(255,255,255,0.2)"
-                      tick={{ fontSize: 11, fill: '#A5B3AC' }}
+                      stroke="rgba(255,255,255,0.18)"
+                      tick={{ fontSize: 11, fill: '#9AA9A2' }}
                       tickLine={false}
                     />
-                    <Tooltip
-                      contentStyle={{
-                        backgroundColor: '#0D1412',
-                        border: '1px solid rgba(94,210,156,0.3)',
-                        borderRadius: '10px',
-                        fontSize: '11px',
-                      }}
-                    />
+                    <Tooltip content={<AegisChartTooltip unitSuffix="/100" />} />
                     <Bar
                       dataKey="composite"
                       name="Composite Risk"
@@ -632,9 +625,9 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
                           key={idx}
                           fill={
                             entry.composite >= 85
-                              ? '#e14d58'
+                              ? '#F43F5E'
                               : entry.composite >= 70
-                              ? '#f59e0b'
+                              ? '#F97316'
                               : '#5ED29C'
                           }
                         />
@@ -655,118 +648,154 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
         </div>
       </ScrollReveal>
 
-      {/* Regional Risk Matrix */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {risks.map((risk, index) => {
-          const meta = getDisasterMeta(risk.primaryHazard);
-          const isCritical = risk.category === 'Critical';
-          const isHigh = risk.category === 'High';
-
-          return (
-            <AegisCard
-              key={risk.id}
-              variant={isCritical ? 'featured' : 'default'}
-              interactive
-              reveal
-              revealDelayMs={index * 60}
-              className="p-5 flex flex-col justify-between h-full"
-            >
-              <div>
-                <div className="flex items-center justify-between mb-3">
-                  <div
-                    className="flex items-center gap-1.5 font-mono text-xs font-bold uppercase tracking-wider"
-                    style={{ color: meta.colorHex }}
-                  >
-                    <span>{meta.iconSymbol}</span>
-                    <span>{meta.label}</span>
-                  </div>
-
-                  <span
-                    className={`px-2.5 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase ${
-                      isCritical
-                        ? 'bg-rose-500/20 text-rose-300 border border-rose-500/35'
-                        : isHigh
-                        ? 'bg-amber-500/20 text-amber-300 border border-amber-500/35'
-                        : 'bg-[#5ED29C]/15 text-[#5ED29C] border border-[#5ED29C]/35'
-                    }`}
-                  >
-                    {risk.category}
-                  </span>
-                </div>
-
-                <h3 className="card-heading text-[#F5F8F6] mb-1">{risk.region}</h3>
-                <p className="secondary-copy mb-4">{risk.country}</p>
-
-                <div className="mb-4">
-                  <div className="flex items-baseline justify-between font-mono mb-2 tabular-nums">
-                    <span className="eyebrow-label text-[#A5B3AC]">COMPOSITE INDEX</span>
-                    <span
-                      className={`text-xl font-extrabold ${
-                        isCritical
-                          ? 'text-rose-300'
-                          : isHigh
-                          ? 'text-amber-300'
-                          : 'text-[#5ED29C]'
-                      }`}
-                    >
-                      <AnimatedCounter value={risk.compositeRiskScore} suffix=" / 100" />
-                    </span>
-                  </div>
-                  <RiskProgressBar
-                    score={risk.compositeRiskScore}
-                    isCritical={isCritical}
-                    isHigh={isHigh}
-                    delayMs={Math.min(index * 50, 250)}
-                  />
-                </div>
-
-                <div className="aegis-well p-3 space-y-1.5 text-xs font-mono mb-4 tabular-nums">
-                  <div className="flex justify-between text-[#A5B3AC]">
-                    <span>Environmental Threat</span>
-                    <span className="text-[#F5F8F6] font-bold">{risk.factors.environmental}%</span>
-                  </div>
-                  <div className="flex justify-between text-[#A5B3AC]">
-                    <span>Population Exposure</span>
-                    <span className="text-[#F5F8F6] font-bold">{risk.factors.populationDensity}%</span>
-                  </div>
-                  <div className="flex justify-between text-[#A5B3AC]">
-                    <span>Infrastructure Fragility</span>
-                    <span className="text-[#F5F8F6] font-bold">
-                      {risk.factors.infrastructureVulnerability}%
-                    </span>
-                  </div>
-                  <div className="flex justify-between text-[#A5B3AC]">
-                    <span>Warning Coverage</span>
-                    <span className="text-[#5ED29C] font-bold">
-                      {risk.factors.earlyWarningCoverage}%
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs font-mono text-[#A5B3AC] tabular-nums">
-                <div className="flex items-center gap-1.5">
-                  <span>Trend:</span>
-                  {risk.trend === 'increasing' ? (
-                    <span className="text-rose-300 flex items-center gap-0.5 font-bold">
-                      <ArrowUpRight className="w-3.5 h-3.5" /> Rising
-                    </span>
-                  ) : risk.trend === 'decreasing' ? (
-                    <span className="text-[#5ED29C] flex items-center gap-0.5 font-bold">
-                      <ArrowDownRight className="w-3.5 h-3.5" /> Receding
-                    </span>
-                  ) : (
-                    <span className="text-[#F5F8F6] flex items-center gap-0.5">
-                      <Minus className="w-3.5 h-3.5" /> Stable
-                    </span>
-                  )}
-                </div>
-                <span className="text-[#53D9D0] font-semibold">{risk.alertCount} Alerts</span>
-              </div>
-            </AegisCard>
-          );
-        })}
+      {/* Regional Risk Matrix Filter Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <AegisTabs
+          ariaLabel="Filter risk tiers"
+          value={categoryFilter}
+          onChange={setCategoryFilter}
+          options={[
+            { id: 'all', label: 'All Sectors', count: risks.length },
+            {
+              id: 'Critical',
+              label: 'Critical',
+              count: risks.filter((r) => r.category === 'Critical').length,
+            },
+            {
+              id: 'High',
+              label: 'High Risk',
+              count: risks.filter((r) => r.category === 'High').length,
+            },
+            {
+              id: 'Moderate',
+              label: 'Moderate',
+              count: risks.filter((r) => r.category === 'Moderate').length,
+            },
+            {
+              id: 'Low',
+              label: 'Low Risk',
+              count: risks.filter((r) => r.category === 'Low').length,
+            },
+          ]}
+        />
       </div>
+
+      {/* Regional Risk Matrix */}
+      {filteredRisks.length === 0 ? (
+        <AegisEmptyState
+          title="No sectors in this risk tier"
+          description="Select another tier to inspect sector vulnerability factors."
+          actionLabel="Show all sectors"
+          onAction={() => setCategoryFilter('all')}
+        />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredRisks.map((risk, index) => {
+            const meta = getDisasterMeta(risk.primaryHazard);
+            const tier = toTier(risk.category);
+            const isCritical = risk.category === 'Critical';
+            const isHigh = risk.category === 'High';
+
+            return (
+              <AegisCard
+                key={risk.id}
+                variant={isCritical ? 'featured' : 'default'}
+                interactive
+                reveal
+                revealDelayMs={index * 55}
+                className="p-5 flex flex-col justify-between h-full"
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <div
+                      className="flex items-center gap-1.5 font-mono text-[11px] font-bold uppercase tracking-wider"
+                      style={{ color: meta.colorHex }}
+                    >
+                      <DisasterTypeIcon type={risk.primaryHazard} className="w-3.5 h-3.5" />
+                      <span>{meta.label}</span>
+                    </div>
+
+                    <RiskTierBadge tier={tier} />
+                  </div>
+
+                  <h3 className="card-heading text-[#F5F8F6] mb-1">{risk.region}</h3>
+                  <p className="secondary-copy mb-4">{risk.country}</p>
+
+                  <div className="mb-4">
+                    <div className="flex items-baseline justify-between font-mono mb-2 tabular-nums">
+                      <span className="eyebrow-label text-[#9AA9A2]">COMPOSITE INDEX</span>
+                      <span
+                        className={`text-xl font-extrabold ${
+                          isCritical
+                            ? 'text-rose-300'
+                            : isHigh
+                            ? 'text-orange-300'
+                            : 'text-[#5ED29C]'
+                        }`}
+                      >
+                        <AnimatedCounter value={risk.compositeRiskScore} suffix=" / 100" />
+                      </span>
+                    </div>
+                    <RiskProgressBar
+                      score={risk.compositeRiskScore}
+                      isCritical={isCritical}
+                      isHigh={isHigh}
+                      delayMs={Math.min(index * 45, 220)}
+                    />
+                  </div>
+
+                  <div className="aegis-well p-3 space-y-1.5 text-xs font-mono mb-4 tabular-nums">
+                    <div className="flex justify-between text-[#9AA9A2]">
+                      <span>Environmental Threat</span>
+                      <span className="text-[#F5F8F6] font-bold">
+                        {risk.factors.environmental}%
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-[#9AA9A2]">
+                      <span>Population Exposure</span>
+                      <span className="text-[#F5F8F6] font-bold">
+                        {risk.factors.populationDensity}%
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-[#9AA9A2]">
+                      <span>Infrastructure Fragility</span>
+                      <span className="text-[#F5F8F6] font-bold">
+                        {risk.factors.infrastructureVulnerability}%
+                      </span>
+                    </div>
+                    <div className="flex justify-between text-[#9AA9A2]">
+                      <span>Warning Coverage</span>
+                      <span className="text-[#5ED29C] font-bold">
+                        {risk.factors.earlyWarningCoverage}%
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="pt-3 border-t border-white/10 flex items-center justify-between text-xs font-mono text-[#9AA9A2] tabular-nums">
+                  <div className="flex items-center gap-1.5">
+                    <span>Trend:</span>
+                    {risk.trend === 'increasing' ? (
+                      <span className="text-rose-300 flex items-center gap-0.5 font-bold">
+                        <ArrowUpRight className="w-3.5 h-3.5" /> Rising
+                      </span>
+                    ) : risk.trend === 'decreasing' ? (
+                      <span className="text-[#5ED29C] flex items-center gap-0.5 font-bold">
+                        <ArrowDownRight className="w-3.5 h-3.5" /> Receding
+                      </span>
+                    ) : (
+                      <span className="text-[#F5F8F6] flex items-center gap-0.5">
+                        <Minus className="w-3.5 h-3.5" /> Stable
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[#53D9D0] font-semibold">{risk.alertCount} Alerts</span>
+                </div>
+              </AegisCard>
+            );
+          })}
+        </div>
+      )}
 
       {/* Alert Management & Issue Broadcast */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
@@ -777,9 +806,10 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
             </h3>
           </div>
           {activeAlerts.length === 0 ? (
-            <p className="secondary-copy py-8 text-center">
-              All active alerts have been dismissed.
-            </p>
+            <AegisEmptyState
+              title="All bulletins cleared"
+              description="No active emergency broadcasts are currently open."
+            />
           ) : (
             <div className="space-y-2.5">
               {activeAlerts.map((alt) => (
@@ -789,35 +819,32 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
                 >
                   <div>
                     <div className="flex items-center gap-2 mb-1.5">
-                      <span
-                        className={`px-2 py-0.5 rounded-md text-[10px] font-mono uppercase font-bold ${
-                          alt.severity === 'critical'
-                            ? 'bg-rose-500/20 text-rose-300'
-                            : 'bg-amber-500/20 text-amber-300'
-                        }`}
-                      >
+                      <AegisBadge tone={alt.severity === 'critical' ? 'critical' : 'high'}>
                         {alt.severity}
+                      </AegisBadge>
+                      <span className="text-[11px] font-mono text-[#9AA9A2]">
+                        {alt.targetArea}
                       </span>
-                      <span className="text-[11px] font-mono text-[#A5B3AC]">{alt.targetArea}</span>
                     </div>
                     <p className="text-[13px] font-semibold text-[#F5F8F6] leading-snug">
                       {alt.headline}
                     </p>
                   </div>
-                  <button
-                    type="button"
+                  <AegisButton
+                    variant="secondary"
+                    size="xs"
                     onClick={() => onDismissAlert(alt.id)}
-                    className="aegis-btn-secondary px-3 py-1.5 rounded-lg text-[11px] cursor-pointer shrink-0"
+                    className="shrink-0"
                   >
                     Dismiss
-                  </button>
+                  </AegisButton>
                 </div>
               ))}
             </div>
           )}
         </AegisCard>
 
-        <ScrollReveal delayMs={80} className="lg:col-span-5">
+        <ScrollReveal delayMs={70} className="lg:col-span-5">
           <form
             onSubmit={handleBroadcastSubmit}
             className="aegis-card aegis-card-featured p-5 space-y-3.5 h-full"
@@ -830,7 +857,7 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
             </div>
 
             <div>
-              <label htmlFor="broadcast-headline" className="eyebrow-label text-[#A5B3AC] block mb-1.5">
+              <label htmlFor="broadcast-headline" className="eyebrow-label text-[#9AA9A2] block mb-1.5">
                 Bulletin Headline
               </label>
               <input
@@ -846,7 +873,7 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label htmlFor="broadcast-sector" className="eyebrow-label text-[#A5B3AC] block mb-1.5">
+                <label htmlFor="broadcast-sector" className="eyebrow-label text-[#9AA9A2] block mb-1.5">
                   Target Sector
                 </label>
                 <input
@@ -860,25 +887,25 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
                 />
               </div>
               <div>
-                <label htmlFor="broadcast-severity" className="eyebrow-label text-[#A5B3AC] block mb-1.5">
+                <label htmlFor="broadcast-severity" className="eyebrow-label text-[#9AA9A2] block mb-1.5">
                   Severity Tier
                 </label>
-                <select
+                <AegisSelect
                   id="broadcast-severity"
-                  aria-label="Broadcast severity"
+                  ariaLabel="Broadcast severity"
                   value={severity}
-                  onChange={(e) => setSeverity(e.target.value as EmergencyAlert['severity'])}
-                  className="aegis-input w-full px-3.5 py-2.5"
-                >
-                  <option value="critical">Critical</option>
-                  <option value="warning">Warning</option>
-                  <option value="advisory">Advisory</option>
-                </select>
+                  onChange={(val) => setSeverity(val)}
+                  options={[
+                    { value: 'critical', label: 'Critical' },
+                    { value: 'warning', label: 'Warning' },
+                    { value: 'advisory', label: 'Advisory' },
+                  ]}
+                />
               </div>
             </div>
 
             <div>
-              <label htmlFor="broadcast-directives" className="eyebrow-label text-[#A5B3AC] block mb-1.5">
+              <label htmlFor="broadcast-directives" className="eyebrow-label text-[#9AA9A2] block mb-1.5">
                 Public Directives (semicolon separated)
               </label>
               <input
@@ -891,13 +918,16 @@ export const RiskMatrixView: React.FC<RiskMatrixViewProps> = ({
               />
             </div>
 
-            <button
+            <AegisButton
               type="submit"
+              variant="primary"
+              size="md"
+              loading={submittingAlert}
               disabled={submittingAlert || !headline.trim()}
-              className="aegis-btn-primary w-full py-2.5 px-4 rounded-xl text-xs cursor-pointer disabled:opacity-50"
+              className="w-full uppercase tracking-[0.06em]"
             >
               {submittingAlert ? 'Broadcasting...' : 'Broadcast Alert'}
-            </button>
+            </AegisButton>
           </form>
         </ScrollReveal>
       </div>

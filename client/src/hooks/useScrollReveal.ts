@@ -7,14 +7,43 @@ interface UseScrollRevealOptions {
 }
 
 /**
+ * Single shared rAF-throttled scroll fallback registry so N scroll-revealed cards
+ * share ONE passive window scroll listener instead of N per-component listeners.
+ */
+const scrollCheckCallbacks = new Set<() => void>();
+let scrollRafScheduled = false;
+
+function handleSharedScroll() {
+  if (scrollRafScheduled) return;
+  scrollRafScheduled = true;
+  window.requestAnimationFrame(() => {
+    scrollRafScheduled = false;
+    scrollCheckCallbacks.forEach((cb) => cb());
+  });
+}
+
+function subscribeScrollCheck(cb: () => void): () => void {
+  if (scrollCheckCallbacks.size === 0) {
+    window.addEventListener('scroll', handleSharedScroll, { passive: true });
+  }
+  scrollCheckCallbacks.add(cb);
+  return () => {
+    scrollCheckCallbacks.delete(cb);
+    if (scrollCheckCallbacks.size === 0) {
+      window.removeEventListener('scroll', handleSharedScroll);
+    }
+  };
+}
+
+/**
  * Reusable IntersectionObserver reveal hook.
  * - Triggers once by default for clean, non-repetitive scroll entrance.
- * - Also reveals elements already above or inside the viewport (e.g. after End/hash jumps).
+ * - Reveals elements already inside or scrolled past above the viewport (End/hash jumps).
  * - Respects prefers-reduced-motion dynamically and immediately.
  */
 export function useScrollReveal<T extends HTMLElement = HTMLDivElement>({
   threshold = 0.04,
-  rootMargin = '0px 0px -24px 0px',
+  rootMargin = '0px 0px -20px 0px',
   triggerOnce = true,
 }: UseScrollRevealOptions = {}) {
   const ref = useRef<T | null>(null);
@@ -53,9 +82,11 @@ export function useScrollReveal<T extends HTMLElement = HTMLDivElement>({
     }
 
     let revealed = false;
+    let unsubscribeScroll: (() => void) | null = null;
 
-    const cleanupListeners = () => {
-      window.removeEventListener('scroll', checkPassedOrVisible);
+    const cleanup = () => {
+      unsubscribeScroll?.();
+      unsubscribeScroll = null;
       observer.disconnect();
     };
 
@@ -64,13 +95,12 @@ export function useScrollReveal<T extends HTMLElement = HTMLDivElement>({
       revealed = true;
       setIsVisible(true);
       if (triggerOnce) {
-        cleanupListeners();
+        cleanup();
       }
     };
 
     const checkPassedOrVisible = () => {
       const rect = node.getBoundingClientRect();
-      // Reveal if inside viewport OR already scrolled past above it (handles End/hash jumps)
       if (rect.top <= window.innerHeight * 0.98) {
         reveal();
       }
@@ -91,14 +121,14 @@ export function useScrollReveal<T extends HTMLElement = HTMLDivElement>({
 
     observer.observe(node);
     if (triggerOnce) {
-      window.addEventListener('scroll', checkPassedOrVisible, { passive: true });
+      unsubscribeScroll = subscribeScrollCheck(checkPassedOrVisible);
     }
 
     const rafId = window.requestAnimationFrame(checkPassedOrVisible);
 
     return () => {
       window.cancelAnimationFrame(rafId);
-      cleanupListeners();
+      cleanup();
     };
   }, [threshold, rootMargin, triggerOnce, prefersReducedMotion]);
 

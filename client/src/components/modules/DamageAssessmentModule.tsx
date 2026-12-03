@@ -1,30 +1,36 @@
-import React, { useId, useMemo, useState } from 'react';
-import { motion } from 'motion/react';
+import React, { useMemo, useState } from 'react';
 import { Building2, CheckSquare } from 'lucide-react';
 import { DamageRecord } from '../../types/disaster';
 import { formatCompactNumber } from '../../utils/disasterUtils';
 import { PageHeader } from '../common/PageHeader';
+import { AegisCard } from '../common/AegisCard';
 import { AnimatedCounter } from '../common/AnimatedCounter';
 import { AegisDataTable, AegisTableColumn } from '../common/AegisDataTable';
-import { MOTION_SPRINGS } from '../../utils/motionTokens';
+import { AegisTabs } from '../common/AegisTabs';
+import { AegisBadge, RiskTierBadge } from '../common/AegisBadge';
+import { AegisButton } from '../common/AegisButton';
 
 interface DamageAssessmentModuleProps {
   records: DamageRecord[];
   onUpdateStatus: (id: string, nextStatus: DamageRecord['inspectionStatus']) => void;
+  showDemoBadges?: boolean;
 }
 
 export const DamageAssessmentModule: React.FC<DamageAssessmentModuleProps> = ({
   records,
   onUpdateStatus,
+  showDemoBadges = true,
 }) => {
   const [categoryFilter, setCategoryFilter] = useState<'all' | DamageRecord['category']>('all');
-  const instanceId = useId();
 
   const filtered = useMemo(() => {
     return records.filter((r) => categoryFilter === 'all' || r.category === categoryFilter);
   }, [records, categoryFilter]);
 
   const totalAffected = records.reduce((s, r) => s + r.estimatedAffected, 0);
+  const pendingCount = records.filter((r) => r.inspectionStatus === 'pending').length;
+  const inspectedCount = records.filter((r) => r.inspectionStatus === 'inspected').length;
+  const dispatchedCount = records.filter((r) => r.inspectionStatus === 'repair_dispatched').length;
 
   const columns: AegisTableColumn<DamageRecord>[] = useMemo(
     () => [
@@ -35,8 +41,8 @@ export const DamageAssessmentModule: React.FC<DamageAssessmentModuleProps> = ({
         sortValue: (r) => r.assetName,
         render: (rec) => (
           <div className="max-w-xs">
-            <div className="font-bold text-[#F4F7F5] leading-snug">{rec.assetName}</div>
-            <div className="text-xs text-white/65 mt-0.5 leading-relaxed">
+            <div className="font-semibold text-[#F5F8F6] leading-snug">{rec.assetName}</div>
+            <div className="text-xs text-[#9AA9A2] mt-0.5 leading-relaxed">
               {rec.impactDescription}
             </div>
           </div>
@@ -47,43 +53,21 @@ export const DamageAssessmentModule: React.FC<DamageAssessmentModuleProps> = ({
         header: 'Category',
         sortable: true,
         sortValue: (r) => r.category,
-        render: (rec) => <span className="text-white/80 font-medium">{rec.category}</span>,
+        render: (rec) => <span className="text-[#F5F8F6]/85 font-medium">{rec.category}</span>,
       },
       {
         key: 'sector',
         header: 'Sector',
         sortable: true,
         sortValue: (r) => r.sector,
-        render: (rec) => <span className="text-white/75">{rec.sector}</span>,
+        render: (rec) => <span className="text-[#9AA9A2]">{rec.sector}</span>,
       },
       {
         key: 'severity',
         header: 'Severity',
         sortable: true,
-        sortValue: (r) =>
-          r.severity === 'critical' ? 3 : r.severity === 'high' ? 2 : 1,
-        render: (rec) => (
-          <span
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-mono uppercase font-bold border ${
-              rec.severity === 'critical'
-                ? 'bg-rose-500/20 text-rose-300 border-rose-500/35'
-                : rec.severity === 'high'
-                ? 'bg-amber-500/20 text-amber-300 border-amber-500/35'
-                : 'bg-[#5ED29C]/15 text-[#5ED29C] border-[#5ED29C]/35'
-            }`}
-          >
-            <span
-              className={`w-1.5 h-1.5 rounded-full ${
-                rec.severity === 'critical'
-                  ? 'bg-rose-400'
-                  : rec.severity === 'high'
-                  ? 'bg-amber-400'
-                  : 'bg-[#5ED29C]'
-              }`}
-            />
-            {rec.severity}
-          </span>
-        ),
+        sortValue: (r) => (r.severity === 'critical' ? 3 : r.severity === 'high' ? 2 : 1),
+        render: (rec) => <RiskTierBadge tier={rec.severity} />,
       },
       {
         key: 'affected',
@@ -92,7 +76,7 @@ export const DamageAssessmentModule: React.FC<DamageAssessmentModuleProps> = ({
         sortable: true,
         sortValue: (r) => r.estimatedAffected,
         render: (rec) => (
-          <span className="font-mono font-bold text-[#F4F7F5] tabular-nums">
+          <span className="font-mono font-bold text-[#F5F8F6] tabular-nums">
             {formatCompactNumber(rec.estimatedAffected)}
           </span>
         ),
@@ -103,17 +87,18 @@ export const DamageAssessmentModule: React.FC<DamageAssessmentModuleProps> = ({
         sortable: true,
         sortValue: (r) => r.inspectionStatus,
         render: (rec) => (
-          <span
-            className={`inline-flex items-center px-2.5 py-1 rounded-md font-mono text-[10px] font-bold uppercase border ${
+          <AegisBadge
+            pill={false}
+            tone={
               rec.inspectionStatus === 'repair_dispatched'
-                ? 'bg-[#5ED29C]/15 text-[#5ED29C] border-[#5ED29C]/35'
+                ? 'safe'
                 : rec.inspectionStatus === 'inspected'
-                ? 'bg-sky-500/15 text-sky-300 border-sky-500/35'
-                : 'bg-amber-500/15 text-amber-300 border-amber-500/35'
-            }`}
+                ? 'low'
+                : 'high'
+            }
           >
             {rec.inspectionStatus.replace('_', ' ')}
-          </span>
+          </AegisBadge>
         ),
       },
       {
@@ -128,20 +113,19 @@ export const DamageAssessmentModule: React.FC<DamageAssessmentModuleProps> = ({
               ? 'repair_dispatched'
               : 'inspected';
           return (
-            <button
-              type="button"
+            <AegisButton
+              variant="secondary"
+              size="xs"
+              leftIcon={<CheckSquare className="w-3.5 h-3.5 text-[#5ED29C]" />}
               onClick={() => onUpdateStatus(rec.id, nextStatus)}
-              className="aegis-btn-secondary px-3 py-1.5 rounded-xl text-[11px] cursor-pointer whitespace-nowrap"
+              className="whitespace-nowrap"
             >
-              <CheckSquare className="w-3.5 h-3.5 text-[#5ED29C]" />
-              <span>
-                {rec.inspectionStatus === 'pending'
-                  ? 'Mark Inspected'
-                  : rec.inspectionStatus === 'inspected'
-                  ? 'Dispatch Repair'
-                  : 'Re-Verify'}
-              </span>
-            </button>
+              {rec.inspectionStatus === 'pending'
+                ? 'Mark Inspected'
+                : rec.inspectionStatus === 'inspected'
+                ? 'Dispatch Repair'
+                : 'Re-Verify'}
+            </AegisButton>
           );
         },
       },
@@ -152,62 +136,62 @@ export const DamageAssessmentModule: React.FC<DamageAssessmentModuleProps> = ({
   return (
     <div className="space-y-5">
       <PageHeader
+        compact
         icon={<Building2 className="w-3.5 h-3.5" />}
-        eyebrow="INFRASTRUCTURE IMPACT TRIAGE"
+        eyebrow="Infrastructure Impact Triage"
         title="Damage Assessment: Infrastructure, Roads & Utilities"
         description="Track impacted substations, embankment retaining walls, water lift stations, and residential clusters across Prayagraj."
         badges={
-          <span className="px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/10 font-mono text-[10px] font-semibold text-amber-300 uppercase">
-            Demo Assessment Log
-          </span>
+          showDemoBadges ? <AegisBadge tone="warning">Demo Assessment Log</AegisBadge> : undefined
         }
         actions={
           <div className="aegis-well px-5 py-3 font-mono tabular-nums">
-            <span className="eyebrow-label text-white/55 block">IMPACTED SERVICES</span>
-            <span className="metric-number-compact text-amber-300">
+            <span className="eyebrow-label text-[#9AA9A2] block">IMPACTED SERVICES</span>
+            <span className="metric-number-compact text-orange-300">
               <AnimatedCounter value={totalAffected} compact />
             </span>
-            <span className="text-[11px] text-white/65 ml-1.5">residents</span>
+            <span className="text-[11px] text-[#9AA9A2] ml-1.5">residents</span>
           </div>
         }
       />
 
-      {/* Category Filter */}
-      <div className="flex flex-wrap gap-1 p-1 rounded-xl bg-[#0D1412] border border-white/10 w-fit">
-        {(
-          [
-            'all',
-            'Power & Substation',
-            'Road & Bridge',
-            'Water Utility',
-            'Residential Ward',
-            'Hospital / School',
-          ] as const
-        ).map((cat) => {
-          const active = categoryFilter === cat;
-          return (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCategoryFilter(cat)}
-              className={`relative px-3 py-1.5 rounded-lg text-[11px] font-jakarta transition-colors cursor-pointer ${
-                active ? 'text-[#070B0A] font-bold' : 'text-white/65 hover:text-white'
-              }`}
-            >
-              {active && (
-                <motion.span
-                  layoutId={`damage-cat-${instanceId}`}
-                  transition={MOTION_SPRINGS.reticle}
-                  className="absolute inset-0 rounded-lg bg-[#5ED29C] pointer-events-none"
-                />
-              )}
-              <span className="relative z-10">
-                {cat === 'all' ? 'All Infrastructure' : cat}
-              </span>
-            </button>
-          );
-        })}
+      {/* Triage Summary Row */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        {[
+          { label: 'Total Assets', val: records.length, color: 'text-[#F5F8F6]' },
+          { label: 'Pending Inspection', val: pendingCount, color: 'text-orange-300' },
+          { label: 'Inspected', val: inspectedCount, color: 'text-[#53D9D0]' },
+          { label: 'Repair Dispatched', val: dispatchedCount, color: 'text-[#5ED29C]' },
+        ].map((item, idx) => (
+          <AegisCard
+            key={item.label}
+            reveal
+            revealDelayMs={idx * 50}
+            className="p-4 flex items-center justify-between"
+          >
+            <span className="eyebrow-label text-[#9AA9A2]">{item.label}</span>
+            <span className={`metric-number-compact ${item.color}`}>
+              <AnimatedCounter value={item.val} />
+            </span>
+          </AegisCard>
+        ))}
       </div>
+
+      {/* Category Filter */}
+      <AegisTabs
+        size="xs"
+        ariaLabel="Filter infrastructure category"
+        value={categoryFilter}
+        onChange={setCategoryFilter}
+        options={[
+          { id: 'all', label: 'All Infrastructure', count: records.length },
+          { id: 'Power & Substation', label: 'Power & Substation' },
+          { id: 'Road & Bridge', label: 'Road & Bridge' },
+          { id: 'Water Utility', label: 'Water Utility' },
+          { id: 'Residential Ward', label: 'Residential Ward' },
+          { id: 'Hospital / School', label: 'Hospital / School' },
+        ]}
+      />
 
       {/* Responsive Operations Table */}
       <AegisDataTable

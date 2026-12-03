@@ -21,7 +21,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
     apiSource !== 'Connecting to API...';
 
   return (
-    <footer className="bg-[#070B0A] border-t border-white/10 px-4 sm:px-6 py-2 text-[11px] font-mono text-white/65 flex flex-col sm:flex-row items-center justify-between gap-2 shrink-0">
+    <footer className="bg-[#070B0A] border-t border-white/[0.08] px-4 sm:px-6 py-2 text-[11px] font-mono text-[#9AA9A2] flex flex-col sm:flex-row items-center justify-between gap-2 shrink-0">
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex items-center gap-1.5">
           <span
@@ -29,7 +29,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
               isLive ? 'bg-[#5ED29C]' : 'bg-amber-400'
             }`}
           />
-          <span className="text-white/80">THEATER:</span>
+          <span className="text-[#F5F8F6]/75">THEATER:</span>
           <span className="text-[#5ED29C] font-semibold flex items-center gap-1">
             <MapPin className="w-3 h-3" />
             {theater === 'prayagraj'
@@ -41,7 +41,7 @@ export const StatusBar: React.FC<StatusBarProps> = ({
         <div className="hidden md:flex items-center gap-1.5">
           <Radio className="w-3 h-3 text-[#5ED29C]" />
           <span>TELEMETRY:</span>
-          <span className="text-white/85">
+          <span className="text-[#F5F8F6]/85">
             {isLive ? 'LIVE API + DEMO SCENARIO LAYER' : 'LOCAL DEMO SCENARIO (BACKEND OFFLINE)'}
           </span>
         </div>
@@ -56,13 +56,13 @@ export const StatusBar: React.FC<StatusBarProps> = ({
             initial={{ opacity: 0.45 }}
             animate={{ opacity: 1 }}
             transition={{ duration: MOTION_DURATIONS.base, ease: MOTION_EASE.tactical }}
-            className="text-white/90 tabular-nums"
+            className="text-[#F5F8F6]/90 tabular-nums"
           >
             {new Date(lastSync).toLocaleTimeString('en-US', { hour12: false })}
           </motion.span>
         </div>
 
-        <div className="flex items-center gap-1.5 text-white/70">
+        <div className="flex items-center gap-1.5 text-[#9AA9A2]">
           <CheckCircle2
             className={`w-3 h-3 ${isLive ? 'text-[#5ED29C]' : 'text-amber-400'}`}
           />

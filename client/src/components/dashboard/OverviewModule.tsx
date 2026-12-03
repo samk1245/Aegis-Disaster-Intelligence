@@ -33,6 +33,9 @@ import { EmergencyAlertBanner } from '../alerts/EmergencyAlertBanner';
 import { PageHeader } from '../common/PageHeader';
 import { AegisCard } from '../common/AegisCard';
 import { ScrollReveal } from '../common/ScrollReveal';
+import { AegisBadge, RiskTierBadge } from '../common/AegisBadge';
+import { AegisButton } from '../common/AegisButton';
+import { RiskTier } from '../../utils/disasterUtils';
 
 interface OverviewModuleProps {
   theater: TheaterMode;
@@ -56,6 +59,7 @@ interface OverviewModuleProps {
   activityFeed: ActivityFeedItem[];
   onNavigateModule: (mod: DashboardModule) => void;
   onOpenAiAssistant: () => void;
+  showDemoBadges?: boolean;
 }
 
 export const OverviewModule: React.FC<OverviewModuleProps> = ({
@@ -80,6 +84,7 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({
   activityFeed,
   onNavigateModule,
   onOpenAiAssistant,
+  showDemoBadges = true,
 }) => {
   const [showRadiusZones, setShowRadiusZones] = useState(true);
   const [showResources, setShowResources] = useState(true);
@@ -101,67 +106,74 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({
   ).length;
   const pendingSosCount = sosReports.filter((s) => s.status === 'unverified').length;
 
+  const mapRiskTier = (category: RegionalRiskMetric['category']): RiskTier => {
+    if (category === 'Critical') return 'critical';
+    if (category === 'High') return 'high';
+    if (category === 'Moderate') return 'moderate';
+    return 'low';
+  };
+
   return (
-    <div className="space-y-5">
-      {/* Situation Summary Header */}
+    <div className="space-y-4">
+      {/* Compact Command Header */}
       <PageHeader
+        compact
         icon={<LayoutDashboard className="w-3.5 h-3.5" />}
         eyebrow={
           theater === 'prayagraj'
-            ? 'PRAYAGRAJ FLOOD OPERATIONS OVERVIEW'
-            : 'GLOBAL MULTI-HAZARD OPERATIONS OVERVIEW'
+            ? 'Prayagraj Flood Command Center'
+            : 'Global Multi-Hazard Command Center'
         }
         title={
           theater === 'prayagraj'
-            ? 'Ganga–Yamuna Confluence Situation Summary'
+            ? 'Ganga–Yamuna Confluence Operations'
             : 'Global Disaster Telemetry Command'
         }
         description={
           theater === 'prayagraj'
-            ? 'Monitoring Sangam, Phaphamau, Daraganj, Kareli, and Naini sectors with integrated evacuation & rescue logistics.'
+            ? 'Real-time tactical display across Sangam, Phaphamau, Daraganj, Kareli, and Naini sectors.'
             : 'Live USGS, NOAA/NWS, and GDACS event synchronization paired with resilient fallback telemetry.'
         }
         badges={
-          <span className="px-2.5 py-0.5 rounded-full bg-white/[0.06] border border-white/10 font-mono text-[10px] font-semibold text-amber-300 uppercase">
-            {isLiveBackend ? 'Live API + Demo Layer' : 'Demo Scenario Data'}
-          </span>
+          showDemoBadges ? (
+            <AegisBadge tone={isLiveBackend ? 'accent' : 'warning'}>
+              {isLiveBackend ? 'Live API + Demo Layer' : 'Demo Scenario Data'}
+            </AegisBadge>
+          ) : undefined
         }
         actions={
           <>
-            <button
-              type="button"
+            <AegisButton
+              variant="secondary"
+              size="sm"
               onClick={() => onNavigateModule('digital_twin')}
-              className="aegis-btn-secondary px-3.5 py-2 rounded-xl text-xs cursor-pointer"
             >
-              Run Flood Simulation
-            </button>
-            <button
-              type="button"
+              Run Simulation
+            </AegisButton>
+            <AegisButton
+              variant="secondary"
+              size="sm"
               onClick={() => onNavigateModule('sos')}
-              className="aegis-btn-secondary px-3.5 py-2 rounded-xl text-xs cursor-pointer"
             >
-              Citizen SOS ({pendingSosCount} Pending)
-            </button>
-            <button
-              type="button"
+              Citizen SOS ({pendingSosCount})
+            </AegisButton>
+            <AegisButton
+              variant="primary"
+              size="sm"
               onClick={onOpenAiAssistant}
-              className="aegis-btn-primary px-4 py-2 rounded-xl text-xs cursor-pointer"
+              leftIcon={<BrainCircuit className="w-3.5 h-3.5" />}
             >
-              <BrainCircuit className="w-3.5 h-3.5" />
-              <span>AI Copilot</span>
-            </button>
+              AI Copilot
+            </AegisButton>
           </>
         }
       />
 
-      {/* Active Alerts & Priority Advisory */}
-      <EmergencyAlertBanner alerts={activeAlerts} onDismissAlert={onDismissAlert} />
-      <ThreatLevelBanner
-        topIncident={topCritical}
-        onFocus={(inc) => {
-          onSelectIncident(inc);
-          onOpenIncidentModal(inc);
-        }}
+      {/* Compact Top Bulletin */}
+      <EmergencyAlertBanner
+        alerts={activeAlerts.slice(0, 1)}
+        onDismissAlert={onDismissAlert}
+        showDemoBadges={showDemoBadges}
       />
 
       {/* Overview KPI Cards */}
@@ -174,18 +186,10 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({
         onSelectModule={onNavigateModule}
       />
 
-      {/* External Telemetry Mesh */}
-      <TelemetryFeedStrip
-        telemetry={telemetry}
-        isLiveBackend={isLiveBackend}
-        isSyncing={isLiveSyncing}
-        onForceLiveSync={onForceLiveSync}
-      />
-
-      {/* Primary Workspace: Large Map (8 cols) + Active Incidents (4 cols) */}
-      <ScrollReveal yOffset={22} durationMs={640}>
+      {/* Visual Centerpiece: Large Interactive Map (8 cols) + Tactical Incident Feed (4 cols) */}
+      <ScrollReveal yOffset={16} durationMs={520}>
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
-          <div className="xl:col-span-8 h-[460px] sm:h-[580px]">
+          <div className="xl:col-span-8 h-[480px] sm:h-[580px]">
             <DisasterMap
               incidents={incidents}
               resources={resources}
@@ -214,33 +218,52 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({
             />
           </div>
 
-          <div className="xl:col-span-4 h-[460px] sm:h-[580px]">
+          <div className="xl:col-span-4 h-[480px] sm:h-[580px]">
             <IncidentFeed
               incidents={incidents}
               selectedIncident={selectedIncident}
               onSelectIncident={onSelectIncident}
               onOpenModal={onOpenIncidentModal}
+              showDemoBadges={showDemoBadges}
             />
           </div>
         </div>
       </ScrollReveal>
 
-      {/* Risk Panel, Rescue Overview & Recent Activity Feed */}
+      {/* Priority 1 Tactical Briefing Strip */}
+      <ThreatLevelBanner
+        topIncident={topCritical}
+        onFocus={(inc) => {
+          onSelectIncident(inc);
+          onOpenIncidentModal(inc);
+        }}
+        showDemoBadges={showDemoBadges}
+      />
+
+      {/* External Telemetry Mesh */}
+      <TelemetryFeedStrip
+        telemetry={telemetry}
+        isLiveBackend={isLiveBackend}
+        isSyncing={isLiveSyncing}
+        onForceLiveSync={onForceLiveSync}
+      />
+
+      {/* Risk Intelligence, Rescue Status & Live Activity Feed */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {/* Regional Risk Summary */}
         <AegisCard interactive reveal revealDelayMs={0} className="p-5 flex flex-col justify-between h-full">
           <div>
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2.5">
-                <span className="p-1.5 rounded-lg bg-[#121C18] border border-white/10">
+                <span className="p-1.5 rounded-lg bg-[#10251D] border border-white/10">
                   <TrendingUp className="w-4 h-4 text-[#5ED29C]" />
                 </span>
-                <h3 className="card-heading text-[#F4F7F5]">Risk Panel</h3>
+                <h3 className="card-heading text-[#F5F8F6]">Risk Indicators</h3>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigateModule('risk')}
-                className="text-xs font-jakarta font-semibold text-[#5ED29C] hover:text-[#80E8B5] transition-colors cursor-pointer"
+                className="text-xs font-sans font-medium text-[#5ED29C] hover:text-[#9AF0C5] transition-colors cursor-pointer"
               >
                 Full Matrix →
               </button>
@@ -257,21 +280,16 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({
                     <div className="text-[13px] font-semibold text-[#F5F8F6] truncate">
                       {r.region}
                     </div>
-                    <div className="text-[11px] text-[#A5B3AC] truncate">{r.country}</div>
+                    <div className="mt-1 flex items-center gap-2">
+                      <RiskTierBadge tier={mapRiskTier(r.category)} dot={false} />
+                      <span className="text-[11px] text-[#9AA9A2] truncate">{r.country}</span>
+                    </div>
                   </div>
                   <div className="text-right shrink-0 font-mono">
-                    <div
-                      className={`text-sm font-extrabold tabular-nums ${
-                        r.compositeRiskScore >= 85
-                          ? 'text-rose-300'
-                          : r.compositeRiskScore >= 70
-                          ? 'text-amber-300'
-                          : 'text-[#5ED29C]'
-                      }`}
-                    >
+                    <div className="text-sm font-extrabold tabular-nums text-[#F5F8F6]">
                       {r.compositeRiskScore}/100
                     </div>
-                    <div className="text-[10px] text-[#A5B3AC] uppercase">{r.trend}</div>
+                    <div className="text-[10px] text-[#9AA9A2] uppercase">{r.trend}</div>
                   </div>
                 </button>
               ))}
@@ -280,19 +298,19 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({
         </AegisCard>
 
         {/* Rescue Team Overview */}
-        <AegisCard interactive reveal revealDelayMs={80} className="p-5 flex flex-col justify-between h-full">
+        <AegisCard interactive reveal revealDelayMs={70} className="p-5 flex flex-col justify-between h-full">
           <div>
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2.5">
-                <span className="p-1.5 rounded-lg bg-[#121C18] border border-white/10">
+                <span className="p-1.5 rounded-lg bg-[#10251D] border border-white/10">
                   <LifeBuoy className="w-4 h-4 text-[#5ED29C]" />
                 </span>
-                <h3 className="card-heading text-[#F4F7F5]">Rescue Team Overview</h3>
+                <h3 className="card-heading text-[#F5F8F6]">Rescue Status</h3>
               </div>
               <button
                 type="button"
                 onClick={() => onNavigateModule('rescue')}
-                className="text-xs font-jakarta font-semibold text-[#5ED29C] hover:text-[#80E8B5] transition-colors cursor-pointer"
+                className="text-xs font-sans font-medium text-[#5ED29C] hover:text-[#9AF0C5] transition-colors cursor-pointer"
               >
                 Dispatch →
               </button>
@@ -303,58 +321,70 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({
                   type="button"
                   key={team.id}
                   onClick={() => onNavigateModule('rescue')}
-                  className="aegis-well w-full text-left p-3 flex items-center justify-between gap-3 hover:border-[#53D9D0]/40 transition-colors cursor-pointer"
+                  className="aegis-well w-full text-left p-3 space-y-2 hover:border-[#53D9D0]/40 transition-colors cursor-pointer"
                 >
-                  <div className="min-w-0">
-                    <div className="text-[13px] font-semibold text-[#F5F8F6] truncate">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[13px] font-semibold text-[#F5F8F6] truncate">
                       {team.callsign}
-                    </div>
-                    <div className="text-[11px] text-[#A5B3AC] truncate flex items-center gap-1 mt-0.5">
+                    </span>
+                    <AegisBadge
+                      tone={
+                        team.status === 'deployed'
+                          ? 'safe'
+                          : team.status === 'en_route'
+                          ? 'low'
+                          : 'high'
+                      }
+                      pill={false}
+                    >
+                      {team.status.replace('_', ' ')}
+                    </AegisBadge>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] text-[#9AA9A2]">
+                    <span className="truncate flex items-center gap-1">
                       <MapPin className="w-3 h-3 text-[#5ED29C]/75 shrink-0" />
                       {team.assignedSector}
-                    </div>
+                    </span>
+                    <span className="font-mono text-[#9AF0C5] shrink-0 tabular-nums">
+                      {team.responseProgress}%
+                    </span>
                   </div>
-                  <span
-                    className={`px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase shrink-0 ${
-                      team.status === 'deployed'
-                        ? 'bg-[#5ED29C]/15 text-[#5ED29C] border border-[#5ED29C]/30'
-                        : team.status === 'en_route'
-                        ? 'bg-sky-500/15 text-sky-300 border border-sky-500/30'
-                        : 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
-                    }`}
-                  >
-                    {team.status.replace('_', ' ')}
-                  </span>
+                  <div className="w-full h-1 rounded-full bg-[#10251D] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#5ED29C] to-[#53D9D0]"
+                      style={{ width: `${team.responseProgress}%` }}
+                    />
+                  </div>
                 </button>
               ))}
             </div>
           </div>
         </AegisCard>
 
-        {/* Recent Activity Feed */}
-        <AegisCard interactive reveal revealDelayMs={160} className="p-5 h-full">
+        {/* Live Activity Feed */}
+        <AegisCard interactive reveal revealDelayMs={140} className="p-5 h-full">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2.5">
-              <span className="p-1.5 rounded-lg bg-[#121C18] border border-white/10">
+              <span className="p-1.5 rounded-lg bg-[#10251D] border border-white/10">
                 <Activity className="w-4 h-4 text-[#5ED29C]" />
               </span>
-              <h3 className="card-heading text-[#F4F7F5]">Recent Activity Feed</h3>
+              <h3 className="card-heading text-[#F5F8F6]">Live Activity</h3>
             </div>
-            <span className="font-mono text-[10px] font-semibold text-white/55 flex items-center gap-1">
+            <span className="font-mono text-[10px] font-semibold text-[#9AA9A2] flex items-center gap-1">
               <Clock className="w-3 h-3" />
-              LOG
+              FEED
             </span>
           </div>
-          <div className="space-y-2.5 max-h-52 overflow-y-auto pr-1">
+          <div className="space-y-2.5 max-h-60 overflow-y-auto pr-1">
             {activityFeed.slice(0, 6).map((item) => (
               <div key={item.id} className="aegis-well p-3 text-xs">
                 <div className="flex items-center justify-between gap-2 font-mono text-[10px] mb-1">
                   <span className="text-[#5ED29C] font-semibold">
                     {item.timestamp} • {item.sector}
                   </span>
-                  <span className="text-white/55 uppercase">{item.origin}</span>
+                  <span className="text-[#9AA9A2] uppercase">{item.origin}</span>
                 </div>
-                <p className="text-white/85 leading-snug">{item.message}</p>
+                <p className="text-[#F5F8F6]/85 leading-snug">{item.message}</p>
               </div>
             ))}
           </div>
@@ -362,7 +392,7 @@ export const OverviewModule: React.FC<OverviewModuleProps> = ({
       </div>
 
       {/* Analytics Charts */}
-      <AnalyticsCharts incidents={incidents} />
+      <AnalyticsCharts incidents={incidents} showDemoBadges={showDemoBadges} />
     </div>
   );
 };

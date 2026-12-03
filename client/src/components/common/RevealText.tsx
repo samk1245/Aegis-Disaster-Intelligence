@@ -18,6 +18,7 @@ interface RevealTextProps {
   delayMs?: number;
   staggerMs?: number;
   durationMs?: number;
+  immediate?: boolean;
 }
 
 /**
@@ -38,11 +39,21 @@ export const RevealText: React.FC<RevealTextProps> = ({
   delayMs = 0,
   staggerMs = 42,
   durationMs = 680,
+  immediate = false,
 }) => {
-  const { ref, isVisible, prefersReducedMotion } = useScrollReveal<HTMLDivElement>({
+  const { ref, isVisible: observedVisible, prefersReducedMotion } = useScrollReveal<HTMLDivElement>({
     threshold: 0.05,
     rootMargin: '0px 0px -16px 0px',
   });
+  const [mountedVisible, setMountedVisible] = React.useState(false);
+
+  React.useEffect(() => {
+    if (!immediate || prefersReducedMotion) return;
+    const raf = window.requestAnimationFrame(() => setMountedVisible(true));
+    return () => window.cancelAnimationFrame(raf);
+  }, [immediate, prefersReducedMotion]);
+
+  const isVisible = immediate ? mountedVisible : observedVisible;
 
   const wordTokens = useMemo(() => {
     if (segments && segments.length > 0) {

@@ -9,15 +9,15 @@ import {
   Bot,
   User,
   Cpu,
-  X,
 } from 'lucide-react';
 import {
   chatMessageVariants,
-  modalBackdropVariants,
-  modalPanelVariants,
   MOTION_DURATIONS,
   MOTION_EASE,
 } from '../../utils/motionTokens';
+import { AegisModal } from '../common/AegisModal';
+import { AegisButton } from '../common/AegisButton';
+import { AegisBadge } from '../common/AegisBadge';
 
 interface ChatMessage {
   id: string;
@@ -60,15 +60,6 @@ export const AiIntelligencePreview: React.FC<AiIntelligencePreviewProps> = ({ on
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
   }, [messages.length, isTyping]);
-
-  useEffect(() => {
-    if (!onClose) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
 
   const handleSend = (textToSend?: string) => {
     const query = textToSend || inputVal;
@@ -134,174 +125,141 @@ export const AiIntelligencePreview: React.FC<AiIntelligencePreviewProps> = ({ on
 
       setMessages((prev) => [...prev, aiMsg]);
       setIsTyping(false);
-    }, 550);
+    }, 450);
   };
 
-  const content = (
-    <div className="space-y-4">
-      <div className="aegis-well-elevated p-4 border-[#5ED29C]/25 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <BrainCircuit className="w-4 h-4 text-[#5ED29C]" />
-            <span className="eyebrow-label text-[#5ED29C]">
-              AEGIS PREPAREDNESS COPILOT (DEMO ENGINE)
-            </span>
+  const innerContent = (
+    <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
+      <div className="lg:col-span-1 space-y-3">
+        <div className="aegis-well p-4">
+          <div className="eyebrow-label text-[#9AA9A2] mb-2.5 flex items-center gap-1.5">
+            <Terminal className="w-3.5 h-3.5 text-[#5ED29C]" />
+            Quick Scenarios
           </div>
-          <h2 className="card-heading text-[#F4F7F5]">
-            Emergency Response &amp; Evacuation Protocol Assistant
-          </h2>
+          <div className="space-y-2">
+            {quickPrompts.map((prompt, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={() => handleSend(prompt)}
+                className="w-full text-left p-2.5 rounded-xl bg-[#0D1412] hover:bg-[#10251D] border border-white/10 hover:border-[#5ED29C]/45 text-xs font-medium text-[#F5F8F6]/85 hover:text-[#F5F8F6] transition-colors cursor-pointer"
+              >
+                {prompt}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#070B0A] border border-white/10 text-[#5ED29C] font-mono text-[11px] font-bold">
-            <Cpu className="w-3.5 h-3.5" />
-            <span>ASSISTANT READY</span>
+        <div className="aegis-well p-4 text-xs">
+          <div className="eyebrow-label text-[#5ED29C] mb-2.5 flex items-center gap-1.5">
+            <ShieldCheck className="w-3.5 h-3.5" />
+            Flood Field Rules
           </div>
-          {onClose && (
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close AI Copilot"
-              className="p-2 rounded-xl bg-[#070B0A] border border-white/10 text-white/75 hover:text-white cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
+          <ul className="space-y-2 text-[#9AA9A2] text-xs leading-relaxed">
+            <li>1. Never drive or walk across moving floodwater of unknown depth.</li>
+            <li>2. Relocate early before arterial approach ramps submerge.</li>
+            <li>3. Keep physical emergency contacts and offline ward maps ready.</li>
+          </ul>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-4">
-        <div className="lg:col-span-1 space-y-3">
-          <div className="aegis-well p-4">
-            <div className="eyebrow-label text-white/65 mb-2.5 flex items-center gap-1.5">
-              <Terminal className="w-3.5 h-3.5 text-[#5ED29C]" />
-              Quick Scenarios
-            </div>
-            <div className="space-y-2">
-              {quickPrompts.map((prompt, i) => (
-                <button
-                  key={i}
-                  type="button"
-                  onClick={() => handleSend(prompt)}
-                  className="w-full text-left p-2.5 rounded-xl bg-[#0D1412] hover:bg-[#121C18] border border-white/10 hover:border-[#5ED29C]/45 text-xs font-medium text-white/85 hover:text-[#F4F7F5] transition-colors cursor-pointer"
-                >
-                  {prompt}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="aegis-well p-4 text-xs">
-            <div className="eyebrow-label text-[#5ED29C] mb-2.5 flex items-center gap-1.5">
-              <ShieldCheck className="w-3.5 h-3.5" />
-              Flood Field Rules
-            </div>
-            <ul className="space-y-2 text-white/70 text-xs leading-relaxed">
-              <li>1. Never drive or walk across moving floodwater of unknown depth.</li>
-              <li>2. Relocate early before arterial approach ramps submerge.</li>
-              <li>3. Keep physical emergency contacts and offline ward maps ready.</li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="lg:col-span-3 flex flex-col h-[460px] aegis-well overflow-hidden">
-          <div className="flex-1 p-4 overflow-y-auto space-y-3.5">
-            <AnimatePresence initial={false}>
-              {messages.map((msg) => (
-                <motion.div
-                  key={msg.id}
-                  variants={chatMessageVariants}
-                  initial="initial"
-                  animate="animate"
-                  className={`flex gap-3 max-w-2xl ${
-                    msg.sender === 'user' ? 'ml-auto flex-row-reverse' : ''
+      <div className="lg:col-span-3 flex flex-col h-[460px] aegis-well overflow-hidden">
+        <div className="flex-1 p-4 overflow-y-auto space-y-3.5">
+          <AnimatePresence initial={false}>
+            {messages.map((msg) => (
+              <motion.div
+                key={msg.id}
+                variants={chatMessageVariants}
+                initial="initial"
+                animate="animate"
+                className={`flex gap-3 max-w-2xl ${
+                  msg.sender === 'user' ? 'ml-auto flex-row-reverse' : ''
+                }`}
+              >
+                <div
+                  className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-xs ${
+                    msg.sender === 'ai'
+                      ? 'bg-[#5ED29C] text-[#070B0A]'
+                      : 'bg-[#10201A] border border-white/15 text-[#F5F8F6]'
                   }`}
                 >
-                  <div
-                    className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-xs ${
-                      msg.sender === 'ai'
-                        ? 'bg-[#5ED29C] text-[#070B0A]'
-                        : 'bg-[#121C18] border border-white/15 text-[#F4F7F5]'
-                    }`}
-                  >
-                    {msg.sender === 'ai' ? (
-                      <Bot className="w-4 h-4" />
-                    ) : (
-                      <User className="w-4 h-4" />
-                    )}
-                  </div>
+                  {msg.sender === 'ai' ? (
+                    <Bot className="w-4 h-4" />
+                  ) : (
+                    <User className="w-4 h-4" />
+                  )}
+                </div>
 
-                  <div
-                    className={`p-4 rounded-2xl text-[13px] sm:text-sm leading-relaxed ${
-                      msg.sender === 'ai'
-                        ? 'bg-[#0D1412] border border-white/10 text-[#F4F7F5]'
-                        : 'bg-[#121C18] border border-[#5ED29C]/35 text-[#F4F7F5]'
-                    }`}
-                  >
-                    <p>{msg.text}</p>
+                <div
+                  className={`p-4 rounded-2xl text-[13px] sm:text-sm leading-relaxed ${
+                    msg.sender === 'ai'
+                      ? 'bg-[#0D1412] border border-white/10 text-[#F5F8F6]'
+                      : 'bg-[#10251D] border border-[#5ED29C]/35 text-[#F5F8F6]'
+                  }`}
+                >
+                  <p>{msg.text}</p>
 
-                    {msg.checklist && msg.checklist.length > 0 && (
-                      <div className="mt-3 pt-3 border-t border-white/10">
-                        <span className="eyebrow-label text-[#5ED29C] mb-2 flex items-center gap-1.5">
-                          <CheckSquare className="w-3.5 h-3.5" />
-                          Recommended Action Checklist
-                        </span>
-                        <ul className="space-y-1.5 text-xs text-white/80">
-                          {msg.checklist.map((item, idx) => (
-                            <motion.li
-                              key={idx}
-                              initial={{ opacity: 0, x: -4 }}
-                              animate={{ opacity: 1, x: 0 }}
-                              transition={{
-                                delay: 0.04 + Math.min(idx * 0.03, 0.18),
-                                duration: MOTION_DURATIONS.fast,
-                                ease: MOTION_EASE.tactical,
-                              }}
-                              className="flex items-start gap-2"
-                            >
-                              <span className="text-[#5ED29C] mt-0.5">✓</span>
-                              <span>{item}</span>
-                            </motion.li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
+                  {msg.checklist && msg.checklist.length > 0 && (
+                    <div className="mt-3 pt-3 border-t border-white/10">
+                      <span className="eyebrow-label text-[#5ED29C] mb-2 flex items-center gap-1.5">
+                        <CheckSquare className="w-3.5 h-3.5" />
+                        Recommended Action Checklist
+                      </span>
+                      <ul className="space-y-1.5 text-xs text-[#F5F8F6]/85">
+                        {msg.checklist.map((item, idx) => (
+                          <motion.li
+                            key={idx}
+                            initial={{ opacity: 0, x: -4 }}
+                            animate={{ opacity: 1, x: 0 }}
+                            transition={{
+                              delay: 0.04 + Math.min(idx * 0.03, 0.18),
+                              duration: MOTION_DURATIONS.fast,
+                              ease: MOTION_EASE.tactical,
+                            }}
+                            className="flex items-start gap-2"
+                          >
+                            <span className="text-[#5ED29C] mt-0.5">✓</span>
+                            <span>{item}</span>
+                          </motion.li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
 
-                    <span className="block text-[10px] font-mono text-white/50 mt-2 text-right tabular-nums">
-                      {msg.timestamp}
-                    </span>
-                  </div>
-                </motion.div>
-              ))}
-            </AnimatePresence>
+                  <span className="block text-[10px] font-mono text-[#9AA9A2] mt-2 text-right tabular-nums">
+                    {msg.timestamp}
+                  </span>
+                </div>
+              </motion.div>
+            ))}
+          </AnimatePresence>
 
-            {isTyping && (
-              <div className="flex items-center gap-2.5 text-xs text-[#5ED29C] font-mono py-2">
-                <span>Synthesizing preparedness directives...</span>
-              </div>
-            )}
-            <div ref={messagesEndRef} />
-          </div>
+          {isTyping && (
+            <div className="flex items-center gap-2.5 text-xs text-[#5ED29C] font-mono py-2">
+              <span>Synthesizing preparedness directives...</span>
+            </div>
+          )}
+          <div ref={messagesEndRef} />
+        </div>
 
-          <div className="p-3.5 border-t border-white/10 bg-[#0D1412] flex items-center gap-2.5">
-            <input
-              type="text"
-              placeholder="Ask about flood evacuation routes, shelter prep, water safety..."
-              value={inputVal}
-              onChange={(e) => setInputVal(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-              className="aegis-input flex-1 px-4 py-2.5"
-            />
-            <button
-              type="button"
-              onClick={() => handleSend()}
-              disabled={!inputVal.trim() || isTyping}
-              className="aegis-btn-primary px-5 py-2.5 rounded-xl text-xs cursor-pointer disabled:opacity-40"
-            >
-              <span>Ask</span>
-              <Send className="w-3.5 h-3.5" />
-            </button>
-          </div>
+        <div className="p-3.5 border-t border-white/10 bg-[#0D1412] flex items-center gap-2.5">
+          <input
+            type="text"
+            placeholder="Ask about flood evacuation routes, shelter prep, water safety..."
+            value={inputVal}
+            onChange={(e) => setInputVal(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+            className="aegis-input flex-1 px-4 py-2.5"
+          />
+          <AegisButton
+            variant="primary"
+            size="md"
+            onClick={() => handleSend()}
+            disabled={!inputVal.trim() || isTyping}
+            rightIcon={<Send className="w-3.5 h-3.5" />}
+          >
+            Ask
+          </AegisButton>
         </div>
       </div>
     </div>
@@ -309,30 +267,23 @@ export const AiIntelligencePreview: React.FC<AiIntelligencePreviewProps> = ({ on
 
   if (onClose) {
     return (
-      <motion.div
-        variants={modalBackdropVariants}
-        initial="initial"
-        animate="animate"
-        exit="exit"
-        onClick={onClose}
-        className="fixed inset-0 z-[1300] flex items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-sm"
+      <AegisModal
+        title="Emergency Response & Evacuation Protocol Assistant"
+        eyebrow="AEGIS Preparedness Copilot (Demo Engine)"
+        icon={<BrainCircuit className="w-5 h-5 text-[#5ED29C]" />}
+        badges={
+          <AegisBadge tone="accent" dot>
+            <Cpu className="w-3 h-3 inline mr-1" />
+            Assistant Ready
+          </AegisBadge>
+        }
+        onClose={onClose}
+        maxWidthClass="max-w-5xl"
       >
-        <motion.div
-          role="dialog"
-          aria-modal="true"
-          aria-label="AEGIS Emergency Decision Copilot"
-          variants={modalPanelVariants}
-          initial="initial"
-          animate="animate"
-          exit="exit"
-          onClick={(e) => e.stopPropagation()}
-          className="aegis-card aegis-card-featured w-full max-w-5xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 shadow-2xl"
-        >
-          {content}
-        </motion.div>
-      </motion.div>
+        {innerContent}
+      </AegisModal>
     );
   }
 
-  return content;
+  return innerContent;
 };

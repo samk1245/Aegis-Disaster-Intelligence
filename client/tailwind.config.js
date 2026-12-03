@@ -10,15 +10,16 @@ export default {
       colors: {
         aegis: {
           bg: '#070B0A',
+          bgElevated: '#0B110F',
           forest: '#10251D',
           surface: '#0D1412',
-          surface2: '#121C18',
+          surface2: '#131D19',
           accent: '#5ED29C',
           accentHover: '#9AF0C5',
           mint: '#9AF0C5',
           cyan: '#53D9D0',
           text: '#F5F8F6',
-          muted: '#A5B3AC',
+          muted: '#9AA9A2',
         },
         command: {
           950: '#070B0A',
@@ -29,26 +30,25 @@ export default {
           700: '#253830',
           600: '#374E44',
           500: '#647970',
-          400: '#A5B3AC',
+          400: '#9AA9A2',
           300: '#C4D1CB',
           200: '#E1EAE6',
           100: '#F5F8F6',
           50: '#FAFDFB',
         },
         hazard: {
-          critical: '#e14d58',
-          high: '#f59e0b',
-          moderate: '#eab308',
-          low: '#5ED29C',
+          critical: '#F43F5E',
+          high: '#F97316',
+          moderate: '#EAB308',
+          low: '#53D9D0',
+          safe: '#5ED29C',
           info: '#53D9D0',
-        }
+        },
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        display: ['Manrope', '"Plus Jakarta Sans"', 'Inter', 'sans-serif'],
+        display: ['Manrope', 'Inter', 'system-ui', 'sans-serif'],
         manrope: ['Manrope', 'Inter', 'system-ui', 'sans-serif'],
-        jakarta: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
-        serif: ['"Instrument Serif"', 'Georgia', 'serif'],
         mono: ['"JetBrains Mono"', 'Menlo', 'Consolas', 'monospace'],
       },
       borderRadius: {
@@ -66,8 +66,8 @@ export default {
         radar: {
           '0%': { transform: 'rotate(0deg)' },
           '100%': { transform: 'rotate(360deg)' },
-        }
-      }
+        },
+      },
     },
   },
   plugins: [],

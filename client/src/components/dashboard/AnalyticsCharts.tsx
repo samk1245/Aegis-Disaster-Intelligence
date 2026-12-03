@@ -16,25 +16,18 @@ import { getDisasterMeta } from '../../utils/disasterUtils';
 import { TrendingUp, PieChart as PieIcon } from 'lucide-react';
 import { useScrollReveal } from '../../hooks/useScrollReveal';
 import { AegisCard } from '../common/AegisCard';
+import { AegisBadge } from '../common/AegisBadge';
+import { AegisChartTooltip } from '../common/AegisChartTooltip';
 
 interface AnalyticsChartsProps {
   incidents?: DisasterIncident[];
+  showDemoBadges?: boolean;
 }
 
-const CustomAreaTooltip = ({ active, payload, label }: any) => {
-  if (active && payload && payload.length) {
-    return (
-      <div className="p-3 rounded-xl bg-[#0D1412] border border-white/15 text-xs font-mono shadow-2xl tabular-nums">
-        <p className="text-white/65 font-semibold mb-1">TIME: {label}</p>
-        <p className="text-rose-300 font-bold">THREAT SCORE: {payload[0]?.value}/100</p>
-        <p className="text-[#5ED29C] font-semibold">EMERGENCY CALLS: {payload[1]?.value}</p>
-      </div>
-    );
-  }
-  return null;
-};
-
-export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ incidents = [] }) => {
+export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({
+  incidents = [],
+  showDemoBadges = true,
+}) => {
   const { ref, isVisible, prefersReducedMotion } = useScrollReveal<HTMLDivElement>({
     threshold: 0.05,
   });
@@ -76,11 +69,11 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ incidents = []
           ? undefined
           : {
               transitionProperty: 'opacity, transform',
-              transitionDuration: '620ms',
+              transitionDuration: '560ms',
               transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
               transform: isVisible
                 ? 'translate3d(0, 0, 0) scale(1)'
-                : 'translate3d(0, 24px, 0) scale(0.985)',
+                : 'translate3d(0, 20px, 0) scale(0.985)',
               opacity: isVisible ? 1 : 0,
             }
       }
@@ -90,23 +83,19 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ incidents = []
       <AegisCard className="lg:col-span-2 p-5 flex flex-col justify-between">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="p-1.5 rounded-lg bg-[#121C18] border border-white/10">
+            <span className="p-1.5 rounded-lg bg-[#10251D] border border-white/10">
               <TrendingUp className="w-4 h-4 text-[#5ED29C]" />
             </span>
-            <h3 className="card-heading text-[#F4F7F5]">
-              Composite Threat Index (24h Model)
-            </h3>
-            <span className="px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 font-mono text-[10px] text-white/65">
-              DEMO SERIES
-            </span>
+            <h3 className="card-heading text-[#F5F8F6]">Composite Threat Index (24h Model)</h3>
+            {showDemoBadges && <AegisBadge tone="neutral">Demo Series</AegisBadge>}
           </div>
           <div className="flex items-center gap-4 text-[11px] font-mono">
             <span className="flex items-center gap-1.5 text-rose-300">
               <span className="w-2 h-2 rounded-full bg-rose-400" />
               Threat Level
             </span>
-            <span className="flex items-center gap-1.5 text-[#5ED29C]">
-              <span className="w-2 h-2 rounded-full bg-[#5ED29C]" />
+            <span className="flex items-center gap-1.5 text-[#53D9D0]">
+              <span className="w-2 h-2 rounded-full bg-[#53D9D0]" />
               Response Load
             </span>
           </div>
@@ -121,8 +110,8 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ incidents = []
               >
                 <defs>
                   <linearGradient id="threatGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.34} />
-                    <stop offset="95%" stopColor="#f43f5e" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="#F43F5E" stopOpacity={0.34} />
+                    <stop offset="95%" stopColor="#F43F5E" stopOpacity={0.0} />
                   </linearGradient>
                   <linearGradient id="callsGradient" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#53D9D0" stopOpacity={0.32} />
@@ -131,20 +120,21 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ incidents = []
                 </defs>
                 <XAxis
                   dataKey="time"
-                  stroke="rgba(255,255,255,0.22)"
-                  tick={{ fontSize: 11, fill: '#A5B3AC' }}
+                  stroke="rgba(255,255,255,0.18)"
+                  tick={{ fontSize: 11, fill: '#9AA9A2' }}
                   tickLine={false}
                 />
                 <YAxis
-                  stroke="rgba(255,255,255,0.22)"
-                  tick={{ fontSize: 11, fill: '#A5B3AC' }}
+                  stroke="rgba(255,255,255,0.18)"
+                  tick={{ fontSize: 11, fill: '#9AA9A2' }}
                   tickLine={false}
                 />
-                <Tooltip content={<CustomAreaTooltip />} />
+                <Tooltip content={<AegisChartTooltip />} />
                 <Area
                   type="monotone"
                   dataKey="threatLevel"
-                  stroke="#f43f5e"
+                  name="Threat Score"
+                  stroke="#F43F5E"
                   strokeWidth={2}
                   fillOpacity={1}
                   fill="url(#threatGradient)"
@@ -155,6 +145,7 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ incidents = []
                 <Area
                   type="monotone"
                   dataKey="emergencyCalls"
+                  name="Response Load"
                   stroke="#53D9D0"
                   strokeWidth={2}
                   strokeDasharray="4 4"
@@ -174,14 +165,12 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ incidents = []
       <AegisCard className="p-5 flex flex-col justify-between">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2.5">
-            <span className="p-1.5 rounded-lg bg-[#121C18] border border-white/10">
+            <span className="p-1.5 rounded-lg bg-[#10251D] border border-white/10">
               <PieIcon className="w-4 h-4 text-[#5ED29C]" />
             </span>
-            <h3 className="card-heading text-[#F4F7F5]">Active Hazard Types</h3>
+            <h3 className="card-heading text-[#F5F8F6]">Active Hazard Types</h3>
           </div>
-          <span className="text-[11px] font-mono font-semibold text-[#5ED29C] tabular-nums">
-            {totalActiveCount} ACTIVE
-          </span>
+          <AegisBadge tone="accent">{totalActiveCount} ACTIVE</AegisBadge>
         </div>
 
         <div className="h-48 w-full">
@@ -190,23 +179,23 @@ export const AnalyticsCharts: React.FC<AnalyticsChartsProps> = ({ incidents = []
               <BarChart
                 data={distribution}
                 layout="vertical"
-                margin={{ top: 0, right: 20, left: 10, bottom: 0 }}
+                margin={{ top: 0, right: 16, left: 6, bottom: 0 }}
               >
                 <XAxis type="number" hide />
                 <YAxis
                   dataKey="name"
                   type="category"
-                  tick={{ fontSize: 11, fill: 'rgba(255,255,255,0.78)' }}
+                  tick={{ fontSize: 11, fill: '#F5F8F6' }}
                   tickLine={false}
                   axisLine={false}
-                  width={98}
+                  width={102}
                 />
                 <Tooltip
                   content={({ active, payload }) => {
                     if (active && payload && payload.length) {
                       const item = payload[0].payload;
                       return (
-                        <div className="p-2.5 rounded-xl bg-[#0D1412] border border-white/15 text-xs font-mono text-[#F4F7F5] tabular-nums shadow-xl">
+                        <div className="rounded-xl bg-[#0B1210]/95 border border-[#5ED29C]/25 px-3 py-2 text-[11px] font-mono text-[#F5F8F6] tabular-nums shadow-xl">
                           {item.name}: {item.count}{' '}
                           {item.count === 1 ? 'incident' : 'incidents'} ({item.percentage}%)
                         </div>

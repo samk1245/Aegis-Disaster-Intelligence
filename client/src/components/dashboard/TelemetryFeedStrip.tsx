@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { CloudLightning, RefreshCw, Satellite, Waves, Radio } from 'lucide-react';
 import { TelemetryProviderHealth, TelemetryStatusPayload } from '../../types/disaster';
 import { alertBannerVariants, MOTION_DURATIONS, MOTION_EASE } from '../../utils/motionTokens';
+import { AegisButton } from '../common/AegisButton';
 
 interface TelemetryFeedStripProps {
   telemetry?: TelemetryStatusPayload;
@@ -16,19 +17,19 @@ function getStatusPillStyle(status: TelemetryProviderHealth) {
     case 'online':
       return {
         dot: 'bg-[#5ED29C]',
-        pill: 'bg-[#121C18] border-[#5ED29C]/35 text-[#80E8B5]',
+        pill: 'bg-[#10251D] border-[#5ED29C]/35 text-[#9AF0C5]',
         label: 'ONLINE',
       };
     case 'cached':
       return {
-        dot: 'bg-[#5ED29C]',
-        pill: 'bg-[#121C18] border-white/15 text-[#F4F7F5]',
+        dot: 'bg-[#53D9D0]',
+        pill: 'bg-[#0D1412] border-white/15 text-[#F5F8F6]',
         label: 'CACHED',
       };
     case 'degraded':
       return {
-        dot: 'bg-amber-400',
-        pill: 'bg-amber-950/35 border-amber-500/35 text-amber-300',
+        dot: 'bg-orange-400',
+        pill: 'bg-orange-950/35 border-orange-500/35 text-orange-300',
         label: 'DEGRADED',
       };
     case 'offline':
@@ -40,7 +41,7 @@ function getStatusPillStyle(status: TelemetryProviderHealth) {
     default:
       return {
         dot: 'bg-white/45',
-        pill: 'bg-[#121C18] border-white/10 text-white/65',
+        pill: 'bg-[#0D1412] border-white/10 text-[#9AA9A2]',
         label: 'STANDBY',
       };
   }
@@ -54,10 +55,26 @@ export const TelemetryFeedStrip: React.FC<TelemetryFeedStripProps> = ({
 }) => {
   const providers = telemetry
     ? [
-        { key: 'usgs' as const, icon: <Waves className="w-3.5 h-3.5 text-amber-300" />, data: telemetry.providers.usgs },
-        { key: 'noaa' as const, icon: <Radio className="w-3.5 h-3.5 text-rose-300" />, data: telemetry.providers.noaa },
-        { key: 'gdacs' as const, icon: <Satellite className="w-3.5 h-3.5 text-[#5ED29C]" />, data: telemetry.providers.gdacs },
-        { key: 'weather' as const, icon: <CloudLightning className="w-3.5 h-3.5 text-sky-300" />, data: telemetry.providers.weather },
+        {
+          key: 'usgs' as const,
+          icon: <Waves className="w-3.5 h-3.5 text-amber-300" />,
+          data: telemetry.providers.usgs,
+        },
+        {
+          key: 'noaa' as const,
+          icon: <Radio className="w-3.5 h-3.5 text-rose-300" />,
+          data: telemetry.providers.noaa,
+        },
+        {
+          key: 'gdacs' as const,
+          icon: <Satellite className="w-3.5 h-3.5 text-[#5ED29C]" />,
+          data: telemetry.providers.gdacs,
+        },
+        {
+          key: 'weather' as const,
+          icon: <CloudLightning className="w-3.5 h-3.5 text-[#53D9D0]" />,
+          data: telemetry.providers.weather,
+        },
       ]
     : [];
 
@@ -66,17 +83,15 @@ export const TelemetryFeedStrip: React.FC<TelemetryFeedStripProps> = ({
       variants={alertBannerVariants}
       initial="initial"
       animate="animate"
-      className="aegis-card relative overflow-hidden px-4 py-3.5 flex flex-col xl:flex-row items-start xl:items-center justify-between gap-3"
+      className="aegis-card relative overflow-hidden px-4 py-3 flex flex-col xl:flex-row items-start xl:items-center justify-between gap-3"
     >
       <div className="flex items-center gap-2.5 text-xs font-mono">
         <span
           className={`w-2 h-2 rounded-full ${isLiveBackend ? 'bg-[#5ED29C]' : 'bg-amber-400'}`}
         />
-        <span className="eyebrow-label text-[#F4F7F5]">
-          External Telemetry Mesh
-        </span>
-        <span className="hidden sm:inline text-white/25">|</span>
-        <span className="hidden sm:inline text-white/65">
+        <span className="eyebrow-label text-[#F5F8F6]">External Telemetry Mesh</span>
+        <span className="hidden sm:inline text-white/20">|</span>
+        <span className="hidden sm:inline text-[#9AA9A2]">
           {telemetry?.weatherEngine ||
             (isLiveBackend ? 'Live Feeds Ready' : 'Backend Offline — Local Demo Mode')}
         </span>
@@ -107,7 +122,7 @@ export const TelemetryFeedStrip: React.FC<TelemetryFeedStripProps> = ({
                     >
                       <span>{style.label}</span>
                       {data.recordsUpserted > 0 && (
-                        <span className="text-white/60">({data.recordsUpserted})</span>
+                        <span className="text-[#9AA9A2]">({data.recordsUpserted})</span>
                       )}
                     </motion.span>
                   </AnimatePresence>
@@ -121,15 +136,16 @@ export const TelemetryFeedStrip: React.FC<TelemetryFeedStripProps> = ({
           </span>
         )}
 
-        <button
-          type="button"
+        <AegisButton
+          variant="secondary"
+          size="xs"
           onClick={onForceLiveSync}
           disabled={isSyncing}
-          className="aegis-btn-secondary px-3.5 py-1.5 rounded-xl border-[#5ED29C]/35 text-[#5ED29C] text-[11px] uppercase tracking-wider cursor-pointer disabled:opacity-50"
+          className="border-[#5ED29C]/35 text-[#9AF0C5] uppercase tracking-wider"
+          leftIcon={<RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />}
         >
-          <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-          <span>{isSyncing ? 'Pulling...' : 'Pull Live Feeds'}</span>
-        </button>
+          {isSyncing ? 'Pulling...' : 'Pull Live Feeds'}
+        </AegisButton>
       </div>
 
       <AnimatePresence>
@@ -139,7 +155,7 @@ export const TelemetryFeedStrip: React.FC<TelemetryFeedStripProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: MOTION_DURATIONS.micro }}
-            className="absolute bottom-0 inset-x-0 h-[2px] bg-[#121C18] overflow-hidden pointer-events-none"
+            className="absolute bottom-0 inset-x-0 h-[2px] bg-[#10251D] overflow-hidden pointer-events-none"
           >
             <motion.div
               initial={{ x: '-100%' }}

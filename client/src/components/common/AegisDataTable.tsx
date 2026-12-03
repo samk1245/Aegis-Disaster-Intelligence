@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, ArrowUpDown, Search } from 'lucide-react';
 import { useScrollReveal } from '../../hooks/useScrollReveal';
+import { AegisEmptyState } from './AegisEmptyState';
 
 export interface AegisTableColumn<T> {
   key: string;
@@ -32,14 +33,6 @@ interface AegisDataTableProps<T> {
   className?: string;
 }
 
-/**
- * Modern AEGIS Operations Table:
- * - Dark surface (#0D1412), crisp border, rounded container, sticky header
- * - Bold uppercase headers, comfortable row height, consistent column alignment
- * - Built-in column sorting & optional quick search filter
- * - Progressive viewport reveal: container -> header -> staggered rows (capped for perf)
- * - Responsive horizontal scrolling across mobile & tablet without hiding columns
- */
 export function AegisDataTable<T>({
   title,
   subtitle,
@@ -109,21 +102,21 @@ export function AegisDataTable<T>({
           ? undefined
           : {
               transitionProperty: 'opacity, transform',
-              transitionDuration: '580ms',
+              transitionDuration: '540ms',
               transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
-              transform: isVisible ? 'translate3d(0, 0, 0)' : 'translate3d(0, 22px, 0)',
+              transform: isVisible ? 'translate3d(0, 0, 0)' : 'translate3d(0, 18px, 0)',
               opacity: isVisible ? 1 : 0,
             }
       }
       className={`aegis-card overflow-hidden ${className}`}
     >
       {(title || subtitle || badge || toolbar || searchableText) && (
-        <div className="px-4 sm:px-6 py-4 border-b border-white/10 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-[#0D1412]/90">
+        <div className="px-4 sm:px-6 py-4 border-b border-white/[0.08] flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-[#0B110F]">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
-              {title && <h3 className="card-heading text-[#F4F7F5]">{title}</h3>}
+              {title && <h3 className="card-heading text-[#F5F8F6]">{title}</h3>}
               {badge}
-              <span className="px-2 py-0.5 rounded-full bg-[#121C18] border border-white/10 font-mono text-[10px] font-semibold text-white/75 tabular-nums">
+              <span className="px-2 py-0.5 rounded-full bg-[#10201A] border border-white/10 font-mono text-[10px] font-medium text-[#9AA9A2] tabular-nums">
                 {processedRows.length} {processedRows.length === 1 ? 'RECORD' : 'RECORDS'}
               </span>
             </div>
@@ -133,7 +126,7 @@ export function AegisDataTable<T>({
           <div className="flex flex-wrap items-center gap-2.5">
             {searchableText && (
               <div className="relative w-full sm:w-64">
-                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-white/45 pointer-events-none" />
+                <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-[#9AA9A2] pointer-events-none" />
                 <input
                   type="text"
                   value={searchQuery}
@@ -151,20 +144,7 @@ export function AegisDataTable<T>({
 
       <div className={`overflow-x-auto overflow-y-auto ${maxHeightClass}`}>
         <table className={`w-full text-left border-collapse ${minWidthClass}`}>
-          <thead
-            style={
-              prefersReducedMotion
-                ? undefined
-                : {
-                    transitionProperty: 'opacity',
-                    transitionDuration: '420ms',
-                    transitionDelay: isVisible ? '60ms' : '0ms',
-                    transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
-                    opacity: isVisible ? 1 : 0,
-                  }
-            }
-            className="sticky top-0 z-10 bg-[#10251D]/95 backdrop-blur-md border-b border-[#5ED29C]/20 shadow-[0_6px_18px_-10px_rgba(0,0,0,0.8)]"
-          >
+          <thead className="sticky top-0 z-10 bg-[#0F1F19]/95 backdrop-blur-md border-b border-[#5ED29C]/20 shadow-[0_6px_16px_-10px_rgba(0,0,0,0.85)]">
             <tr>
               {columns.map((col) => {
                 const isSortable = Boolean(col.sortable || col.sortValue);
@@ -180,7 +160,7 @@ export function AegisDataTable<T>({
                   <th
                     key={col.key}
                     scope="col"
-                    className={`py-3.5 px-4 sm:px-5 font-jakarta text-[11px] font-bold uppercase tracking-[0.14em] text-[#F5F8F6]/85 select-none whitespace-nowrap ${alignClass} ${
+                    className={`py-3 px-4 sm:px-5 font-sans text-[11px] font-medium uppercase tracking-[0.12em] text-[#9AA9A2] select-none whitespace-nowrap ${alignClass} ${
                       col.headerClassName || ''
                     }`}
                   >
@@ -189,7 +169,7 @@ export function AegisDataTable<T>({
                         type="button"
                         onClick={() => handleSort(col)}
                         className={`inline-flex items-center gap-1.5 hover:text-[#53D9D0] transition-colors cursor-pointer ${
-                          isSorted ? 'text-[#5ED29C]' : 'text-[#F5F8F6]/85'
+                          isSorted ? 'text-[#5ED29C] font-semibold' : 'text-[#9AA9A2]'
                         }`}
                       >
                         <span>{col.header}</span>
@@ -212,20 +192,22 @@ export function AegisDataTable<T>({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-white/[0.07]">
+          <tbody className="divide-y divide-white/[0.06]">
             {processedRows.length === 0 ? (
               <tr>
-                <td
-                  colSpan={columns.length}
-                  className="py-12 px-5 text-center text-sm text-white/55 font-mono"
-                >
-                  {emptyMessage}
+                <td colSpan={columns.length} className="p-6">
+                  <AegisEmptyState
+                    title="No matching records"
+                    description={emptyMessage}
+                    actionLabel={searchQuery ? 'Clear filter' : undefined}
+                    onAction={searchQuery ? () => setSearchQuery('') : undefined}
+                  />
                 </td>
               </tr>
             ) : (
               processedRows.map((row, idx) => {
                 const key = getRowKey(row);
-                const rowDelay = Math.min(80 + idx * 38, 340);
+                const rowDelay = Math.min(40 + idx * 32, 260);
 
                 return (
                   <tr
@@ -236,16 +218,16 @@ export function AegisDataTable<T>({
                         ? undefined
                         : {
                             transitionProperty: 'opacity, transform, background-color',
-                            transitionDuration: '460ms, 460ms, 180ms',
+                            transitionDuration: '420ms, 420ms, 160ms',
                             transitionDelay: isVisible ? `${rowDelay}ms, ${rowDelay}ms, 0ms` : '0ms',
                             transitionTimingFunction: 'cubic-bezier(0.16, 1, 0.3, 1)',
                             transform: isVisible
                               ? 'translate3d(0, 0, 0)'
-                              : 'translate3d(0, 12px, 0)',
+                              : 'translate3d(0, 10px, 0)',
                             opacity: isVisible ? 1 : 0,
                           }
                     }
-                    className={`group hover:bg-[#10251D]/55 transition-colors ${
+                    className={`group hover:bg-[#10251D]/45 transition-colors ${
                       onRowClick ? 'cursor-pointer' : ''
                     }`}
                   >
@@ -260,7 +242,7 @@ export function AegisDataTable<T>({
                       return (
                         <td
                           key={col.key}
-                          className={`py-4 px-4 sm:px-5 align-middle text-[13px] ${alignClass} ${
+                          className={`py-3.5 px-4 sm:px-5 align-middle text-[13px] ${alignClass} ${
                             col.className || ''
                           }`}
                         >
